@@ -1,0 +1,33 @@
+# Bí mật: không bao giờ commit (03-data-sources.md, mục Credentials)
+.env
+.env.*
+!.env.example
+*service-account*.json
+*credentials*.json
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Playwright
+test-results/
+playwright-report/
+
+# Log
+*.log
+npm-debug.log*
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Cài đặt cục bộ của Claude Code
+.claude/settings.local.json

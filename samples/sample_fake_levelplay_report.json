@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"date": "2026-11-01", "revenue": 1.25, "impressions": 150, "eCPM": 8.33, "clicks": 6, "clickThroughRate": 4.0, "sessions": 210, "engagedSessions": 90, "impressionsPerSession": 0.71, "impressionPerEngagedSessions": 1.67, "activeUsers": 80, "revenuePerActiveUser": 0.0156, "sessionsPerActiveUser": 2.63, "impressionsPerActiveUser": 1.88},
+    {"date": "2026-11-02", "revenue": 0.98, "impressions": 120, "eCPM": 8.17, "clicks": 3, "clickThroughRate": 2.5, "sessions": 180, "engagedSessions": 70, "impressionsPerSession": 0.67, "impressionPerEngagedSessions": 1.71, "activeUsers": 72, "revenuePerActiveUser": 0.0136, "sessionsPerActiveUser": 2.5, "impressionsPerActiveUser": 1.67},
+    {"date": "2026-11-03", "revenue": 0, "impressions": 0, "eCPM": 0, "clicks": 0, "clickThroughRate": 0, "sessions": 95, "engagedSessions": 0, "impressionsPerSession": 0, "impressionPerEngagedSessions": 0, "activeUsers": 40, "revenuePerActiveUser": 0, "sessionsPerActiveUser": 2.38, "impressionsPerActiveUser": 0}
+  ],
+  "page": 1,
+  "pageSize": 3,
+  "totalResults": 3
+}
