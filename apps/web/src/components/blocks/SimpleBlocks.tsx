@@ -14,13 +14,14 @@ import type { MetricId } from '../../content/metrics';
 import { formatDec2, formatDuration, formatInt, formatMMSS, formatPct } from '../../lib/format';
 import { Chart, type ChartSeries, type ColorKey } from '../Chart';
 import { Block, Info, Kpi, Skeleton } from '../ui';
-import { hasSeries, Load, lpNote, rangeParams, SourceLine, valuesFor, type BlockProps } from './common';
+import { hasSeries, Load, lpNote, rangeParams, valuesFor, type BlockProps } from './common';
 
 // ---------------- 1. Acquisition ----------------
 
 function AcqCard({
   title,
   metrics,
+  kpiLabels,
   kpi,
   source,
   dates,
@@ -30,6 +31,7 @@ function AcqCard({
 }: {
   title: string;
   metrics: [MetricId, MetricId, MetricId];
+  kpiLabels: [string, string];
   kpi: DailyTotal;
   source: string;
   dates: string[];
@@ -38,26 +40,32 @@ function AcqCard({
   legendNote?: string;
 }) {
   return (
-    <div className="card">
-      <div className="kpi-label">
-        <b>{title}</b>
-        <Info metric={metrics[0]} />
-      </div>
-      <div className="kpi-pair">
-        <div>
-          <div className="kpi-note">
-            Daily <Info metric={metrics[1]} />
+    <div className="card acq-card">
+      <div className="acq-head">
+        <div className="acq-title-col">
+          <div className="kpi-label acq-title">
+            <b>{title}</b>
+            <Info metric={metrics[0]} />
           </div>
-          <div className="kpi-value">{formatInt(kpi.daily)}</div>
+          <div className="kpi-note acq-source">{source}</div>
         </div>
-        <div>
-          <div className="kpi-note">
-            Total <Info metric={metrics[2]} />
+        <div className="acq-kpis">
+          <div className="acq-kpi">
+            <div className="kpi-note acq-kpi-label">
+              <span>{kpiLabels[0]}</span>
+              <Info metric={metrics[1]} />
+            </div>
+            <div className="kpi-value acq-kpi-value">{formatInt(kpi.daily)}</div>
           </div>
-          <div className="kpi-value">{formatInt(kpi.total)}</div>
+          <div className="acq-kpi">
+            <div className="kpi-note acq-kpi-label">
+              <span>{kpiLabels[1]}</span>
+              <Info metric={metrics[2]} />
+            </div>
+            <div className="kpi-value acq-kpi-value">{formatInt(kpi.total)}</div>
+          </div>
         </div>
       </div>
-      <SourceLine text={source} />
       <Chart
         x={{ kind: 'date', dates }}
         panels={[{ series, fmt: formatInt }]}
@@ -65,6 +73,10 @@ function AcqCard({
         label={`${title} theo ngày`}
         provisionalFrom={provisionalFrom}
         legendNote={legendNote}
+        endLabels={false}
+        showLegend
+        reserveLegend
+        verticalGrid
       />
     </div>
   );
@@ -82,8 +94,19 @@ export function AcquisitionBlock({ range }: BlockProps) {
         skeleton={
           <div className="row cols-3">
             {[0, 1, 2].map((i) => (
-              <div className="card" key={i}>
-                <Skeleton h={28} w={120} />
+              <div className="card acq-card" key={i}>
+                <div className="acq-head">
+                  <div className="acq-title-col">
+                    <Skeleton h={18} w={110} />
+                    <div style={{ height: 6 }} />
+                    <Skeleton h={14} w={140} />
+                  </div>
+                  <div className="acq-kpis">
+                    <Skeleton h={38} w={64} />
+                    <Skeleton h={38} w={64} />
+                  </div>
+                </div>
+                <Skeleton h={22} w={180} />
                 <div style={{ height: 8 }} />
                 <Skeleton h={160} />
               </div>
@@ -93,16 +116,25 @@ export function AcquisitionBlock({ range }: BlockProps) {
       >
         {(d) => {
           const v = (id: string) => valuesFor(d.series, id, dates);
-          const active: ChartSeries[] = [{ id: 'active_bq', name: 'BigQuery', values: v('active_bq'), color: 'blue' }];
+          const active: ChartSeries[] = [
+            { id: 'active_bq', name: 'Active Users (BigQuery)', values: v('active_bq'), color: 'blue' },
+          ];
           if (hasSeries(d.series, 'active_lp'))
-            active.push({ id: 'active_lp', name: 'LevelPlay', values: v('active_lp'), color: 'orange', dashed: true });
+            active.push({
+              id: 'active_lp',
+              name: 'Active Users (LevelPlay Unity)',
+              values: v('active_lp'),
+              color: 'purple',
+              dashed: true,
+            });
           return (
             <div className="row cols-3">
               <AcqCard
                 title="Active Users"
                 metrics={['M-01', 'M-03', 'M-04']}
+                kpiLabels={['Daily actives', 'Total actives']}
                 kpi={d.kpi.active}
-                source={hasSeries(d.series, 'active_lp') ? 'BigQuery, LevelPlay (nét đứt)' : 'BigQuery'}
+                source={hasSeries(d.series, 'active_lp') ? 'BigQuery - LevelPlay Unity đối chiếu' : 'Nguồn: BigQuery'}
                 dates={dates}
                 series={active}
                 provisionalFrom={d.provisionalFrom}
@@ -111,19 +143,21 @@ export function AcquisitionBlock({ range }: BlockProps) {
               <AcqCard
                 title="New Users"
                 metrics={['M-05', 'M-06', 'M-07']}
+                kpiLabels={['Daily new users', 'Total new users']}
                 kpi={d.kpi.newUsers}
-                source="BigQuery"
+                source="Nguồn: BigQuery"
                 dates={dates}
-                series={[{ id: 'new_users', name: 'New Users', values: v('new_users'), color: 'green' }]}
+                series={[{ id: 'new_users', name: 'New Users (BigQuery)', values: v('new_users'), color: 'green' }]}
                 provisionalFrom={d.provisionalFrom}
               />
               <AcqCard
                 title="Uninstall Users"
                 metrics={['M-08', 'M-09', 'M-10']}
+                kpiLabels={['Daily uninstalls', 'Total uninstalls']}
                 kpi={d.kpi.uninstall}
-                source="BigQuery (chỉ Android)"
+                source="Nguồn: BigQuery (chỉ Android)"
                 dates={dates}
-                series={[{ id: 'uninstall', name: 'Uninstall Users', values: v('uninstall'), color: 'red' }]}
+                series={[{ id: 'uninstall', name: 'Uninstall Users (BigQuery)', values: v('uninstall'), color: 'red' }]}
                 provisionalFrom={d.provisionalFrom}
               />
             </div>
@@ -205,6 +239,7 @@ export function EngagementBlock({ range }: BlockProps) {
                   height={240}
                   label="Sessions / Active User theo ngày"
                   provisionalFrom={d.provisionalFrom}
+                  reserveLegend
                 />
               </div>
             </div>

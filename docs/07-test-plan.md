@@ -2,7 +2,7 @@
 title: Test Plan + Test Cases + QA Checklist — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-08
+updated: 2026-12-09
 depends_on: [01-scope-prd.md, 02-metrics.md, 04-data-dictionary.md, 05-design.md, 06-architecture.md]
 ---
 
@@ -18,10 +18,10 @@ Soạn **trước khi code** (theo hướng dẫn). Mỗi test case trỏ tới 
 |---|---|---|---|
 | Đơn vị | Hàm tính chỉ số (02), quy tắc "—"/0 (R-01, R-02), định dạng số/ngày/tiền, cắt ngày UTC+7 (BR-01), chuẩn hóa `ad_format` (BR-11), đổi mã quốc gia (BR-08), tạo CSV (F-13) | Vitest | `samples/` và dữ liệu nhỏ viết trong test |
 | API | Endpoint `/api/*` của `apps/api` (06) với BigQuery và LevelPlay giả lập: dạng JSON, `null` và `0`, mã lỗi, `sources`, xác thực IAP, job hằng ngày | Vitest + `fastify.inject` (không mở cổng), nguồn dữ liệu `mock` | `samples/` |
-| Giao diện (E2E) | 7 khối, 3 trạng thái (05), bộ lọc, bảng, xuất file, sáng/tối, bàn phím | Playwright, chạy `apps/api` ở chế độ mock + `apps/web` | `samples/` và dữ liệu giả sinh bằng seed |
+| Giao diện (E2E) | 7 khối, 3 trạng thái (05), bộ lọc, bảng, xuất file, sáng/tối, bàn phím, responsive (`390px` → `1920px`) | Playwright, chạy `apps/api` ở chế độ mock + `apps/web` | `samples/` và dữ liệu giả sinh bằng seed |
 | Đối chiếu số liệu | Số trên web so với số lấy thẳng từ nguồn (QA Checklist) | Truy vấn SQL chỉ đọc, giao diện LevelPlay và Google Ads | Dữ liệu thật trên staging, **khi có quyền truy cập** (Q-29) |
 
-**Ngoài phạm vi:** kiểm thử tải lớn (chỉ team nhỏ dùng), mobile (D-03), trình duyệt khác Chrome/Edge bản mới.
+**Ngoài phạm vi:** kiểm thử tải lớn (chỉ team nhỏ dùng), trình duyệt khác Chrome/Edge bản mới.
 
 ## Môi trường
 
@@ -120,9 +120,9 @@ Ngày "hôm nay" trong test cố định là **08/11/2026 UTC+7**, để kết q
 | TC-53 | Mọi chỉ số | Hover hoặc focus nút (i) | Tooltip lấy đúng nội dung cột "Định nghĩa" trong 02; bấm Esc thì đóng | F-08(b), 05 |
 | TC-54 | Định dạng | Xem biểu đồ và bảng | Biểu đồ dùng `DD/MM`; mọi bảng, kể cả bảng UA, dùng `DD/MM/YYYY` | F-08(d), Q-13 |
 | TC-55 | Hệ điều hành đang ở chế độ tối, chưa từng bấm ☀/☾ | Mở trang; bấm ☀; tải lại trang | Lần đầu hiện giao diện tối; sau khi bấm thì sáng; tải lại vẫn sáng (đã lưu `localStorage`) | 05 (D-01) |
-| TC-56 | Menu trái | Bấm "Retention"; cuộn tới khối Ad | Trang cuộn tới khối Retention, URL có `#retention`; khi cuộn tới khối Ad thì mục Ad được tô đậm | 05 (D-02) |
+| TC-56 | Menu điều hướng (sidebar trên desktop, thanh ngang trên tablet/mobile) | Bấm "Retention"; cuộn tới khối Ad | Trang cuộn tới khối Retention, URL có `#retention`; khi cuộn tới khối Ad thì mục Ad được tô đậm (`aria-current="true"`) | 05 (D-02, D-03) |
 | TC-57 | Bàn phím | Chỉ dùng Tab, Enter, Esc để đi qua header, menu, bộ lọc UA, bảng | Mọi điều khiển đều tới được; viền focus nhìn thấy rõ ở cả sáng và tối | 05 (Truy cập) |
-| TC-58 | Cửa sổ rộng 1280px, sau đó 1100px | Mở trang | Ở 1280px không có cuộn ngang toàn trang; ở 1100px có cuộn ngang; bố cục khối không đổi | 05 (D-03) |
+| TC-58 | Cửa sổ ở các mốc `390px` (mobile), `768px` (tablet), `1024px`, `1280px` (desktop), `1920px` (màn rộng) | Mở trang và kiểm tra cuộn ngang, menu, lưới thẻ, bảng và bề rộng nội dung | Không có cuộn ngang toàn trang (`scrollWidth <= clientWidth`) ở mọi mốc; trên `1920px` vùng nội dung giãn cân đối không dư khoảng trống lớn bên phải; trên `390px`/`768px` menu nằm ngang trên cùng và lưới thẻ co về 1/2 cột; bảng rộng cuộn ngang nội bộ | 05 (D-03) |
 
 ### Bảo mật và đăng nhập
 

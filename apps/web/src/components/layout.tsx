@@ -5,6 +5,7 @@ import { BarChart3, Clock, DollarSign, Layers, Megaphone, Moon, Repeat, Sun, Use
 import { useEffect, useState } from 'react';
 import { detectPreset, prefersReducedMotion, presetRange, PRESETS, toggleTheme, useIsDark, type Preset, type Range } from '../hooks';
 import { updatedAtText } from '../lib/format';
+import { DatePicker } from './DatePicker';
 import { Select } from './Select';
 
 export const SECTIONS = [
@@ -26,7 +27,7 @@ function DateRangePicker({ range, today, onChange }: { range: Range; today: stri
   const valid = draft.from <= draft.to && draft.to <= max && dayCount(draft.from, draft.to) <= MAX_RANGE_DAYS;
 
   return (
-    <div className="field">
+    <div className="field date-picker">
       <label className="field">
         <span className="muted small">Khoảng ngày</span>
         <Select
@@ -38,26 +39,26 @@ function DateRangePicker({ range, today, onChange }: { range: Range; today: stri
           }}
         />
       </label>
-      <input
-        className="ctl"
-        type="date"
-        aria-label="Từ ngày"
-        value={draft.from}
-        max={draft.to}
-        disabled={preset !== 'custom'}
-        onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-      />
-      <span aria-hidden>–</span>
-      <input
-        className="ctl"
-        type="date"
-        aria-label="Đến ngày"
-        value={draft.to}
-        min={draft.from}
-        max={max}
-        disabled={preset !== 'custom'}
-        onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-      />
+      <span className="date-inputs">
+        <DatePicker
+          aria-label="Từ ngày"
+          value={draft.from}
+          max={draft.to}
+          today={today}
+          disabled={preset !== 'custom'}
+          onChange={(from) => setDraft({ ...draft, from })}
+        />
+        <span aria-hidden>–</span>
+        <DatePicker
+          aria-label="Đến ngày"
+          value={draft.to}
+          min={draft.from}
+          max={max}
+          today={today}
+          disabled={preset !== 'custom'}
+          onChange={(to) => setDraft({ ...draft, to })}
+        />
+      </span>
       {preset === 'custom' && (
         <button type="button" className="btn btn-primary" disabled={!valid} onClick={() => onChange(draft)}>
           Áp dụng
@@ -84,15 +85,17 @@ export function Header({
       <h1>TrainAway Analytics</h1>
       {range && today && <DateRangePicker range={range} today={today} onChange={onRange} />}
       <span className="spacer" />
-      <span className="muted small">Cập nhật: {updatedAt ? updatedAtText(updatedAt) : '—'}</span>
-      <button
-        type="button"
-        className="btn"
-        onClick={toggleTheme}
-        aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-      >
-        {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
-      </button>
+      <div className="header-meta">
+        <span className="muted small">Cập nhật: {updatedAt ? updatedAtText(updatedAt) : '—'}</span>
+        <button
+          type="button"
+          className="btn"
+          onClick={toggleTheme}
+          aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+        >
+          {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
+        </button>
+      </div>
     </header>
   );
 }

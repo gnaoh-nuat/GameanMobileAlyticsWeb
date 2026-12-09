@@ -2,7 +2,7 @@
 title: Scope + PRD + User Stories — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-08
+updated: 2026-12-09
 depends_on: [02-metrics.md, open-questions.md]
 ---
 
@@ -94,7 +94,7 @@ Hai mục dưới đây do Agent đề xuất và người dùng chưa xác nh�
 - **Giả định A-01:** chỉ có một game là TrainAway.
 - **A-02 (đã xác nhận, Q-16):** dữ liệu cập nhật theo ngày, không cần realtime.
 - **Giả định A-03:** giao diện tiếng Việt, giữ nguyên thuật ngữ tiếng Anh như web tham khảo.
-- **A-04 (đã xác nhận 07/12/2026, D-03 trong `05-design.md`):** chỉ hỗ trợ desktop, tối thiểu 1280px.
+- **A-04 (cập nhật 09/12/2026, D-03 trong `05-design.md`):** giao diện responsive đa màn hình (mobile, tablet, desktop chuẩn và màn hình rộng `>= 1440px`), bỏ ràng buộc chỉ hỗ trợ desktop.
 - **Ràng buộc bảo mật:** API key và service account chỉ nằm ở backend (chi tiết ở `06-architecture.md`).
 - Chưa có thông tin về thời hạn và ngân sách. Không ghi gì cho hai mục này.
 

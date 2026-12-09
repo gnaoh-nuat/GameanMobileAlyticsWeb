@@ -2,7 +2,7 @@
 title: Design — Wireframe, Mockup, Design System — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-08
+updated: 2026-12-09
 depends_on: [01-scope-prd.md, 02-metrics.md, 04-data-dictionary.md, open-questions.md]
 ---
 
@@ -13,7 +13,7 @@ Tài liệu này mô tả giao diện. Tên và công thức chỉ số nằm �
 **Quyết định của người dùng (07/12/2026):**
 - **D-01:** có cả giao diện sáng và tối, kèm nút chuyển.
 - **D-02:** một trang dài, có menu bên trái để nhảy tới từng khối.
-- **D-03:** chỉ hỗ trợ desktop. Quyết định này xác nhận giả định A-04.
+- **D-03:** hỗ trợ responsive đa màn hình (mobile, tablet, desktop chuẩn và màn hình rộng `>= 1440px`), thay thế ràng buộc chỉ hỗ trợ desktop trước đó (cập nhật giả định A-04).
 
 Ảnh người dùng gửi là ảnh chụp **web tham khảo**. File này chỉ lấy bố cục chung và loại biểu đồ từ ảnh đó. Màu sắc, font và kích thước là thiết kế riêng của TrainAway, theo bảng màu đã kiểm chứng ở mục Design System.
 
@@ -21,26 +21,27 @@ Tài liệu này mô tả giao diện. Tên và công thức chỉ số nằm �
 
 ## Bố cục tổng thể (wireframe)
 
-Chiều rộng thiết kế: **1440px**. Nhỏ nhất **1280px**; màn hình hẹp hơn thì cuộn ngang (D-03).
+Thiết kế **responsive đa màn hình** (D-03): hỗ trợ từ mobile (`< 768px`), tablet (`768px–1023px`), desktop/laptop (`1024px–1439px`) đến màn hình rộng (`>= 1440px`, gồm `1920px+`).
 
 ```
+Desktop (>= 1024px):
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ HEADER (cao 64px, dính trên cùng khi cuộn)                                   │
 │ TrainAway Analytics │ [Khoảng ngày ▾ 01/11/2026 – 07/11/2026] │ Cập nhật: … │ ☀/☾ │
 ├────────────┬─────────────────────────────────────────────────────────────────┤
-│ MENU       │ NỘI DUNG (rộng tối đa 1184px, cách lề 32px)                      │
-│ (220px,    │                                                                 │
-│  dính)     │ 1. Acquisition                                                  │
-│            │ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐                 │
-│ Acquisition│ │Active Users │ │New Users    │ │Uninstall    │  3 thẻ = nhau   │
-│ LevelPlay  │ │Daily  Total │ │Daily  Total │ │Daily  Total │                 │
-│ UA Cohort  │ │~~biểu đồ~~  │ │~~biểu đồ~~  │ │~~biểu đồ~~  │                 │
-│ Engagement │ └─────────────┘ └─────────────┘ └─────────────┘                 │
-│ Retention  │ 2. LevelPlay Unity theo ngày  (Ngày theo UTC)                   │
-│ Ad         │ ┌───────────────────────────────────────────────┐               │
-│ Level      │ │ biểu đồ (rộng hết)                            │               │
-│            │ ├───────────────────────────────────────────────┤               │
-│            │ │ thanh công cụ: tìm │ sắp xếp │ xuất CSV │ n/N dòng │          │
+│ MENU       │ NỘI DUNG (giãn fluid toàn chiều rộng còn lại, padding 24–32px)  │
+│ (220px ở   │                                                                 │
+│  >= 1280,  │ 1. Acquisition                                                  │
+│  56px ở    │ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐                 │
+│  1024–1279)│ │Active Users │ │New Users    │ │Uninstall    │  3 thẻ = nhau   │
+│            │ │Daily  Total │ │Daily  Total │ │Daily  Total │                 │
+│ Acquisition│ │~~biểu đồ~~  │ │~~biểu đồ~~  │ │~~biểu đồ~~  │                 │
+│ LevelPlay  │ └─────────────┘ └─────────────┘ └─────────────┘                 │
+│ UA Cohort  │ 2. LevelPlay Unity theo ngày  (Ngày theo UTC)                   │
+│ Engagement │ ┌───────────────────────────────────────────────┐               │
+│ Retention  │ │ biểu đồ (rộng hết)                            │               │
+│ Ad         │ ├───────────────────────────────────────────────┤               │
+│ Level      │ │ thanh công cụ: tìm │ sắp xếp │ xuất CSV │ n/N dòng │          │
 │            │ │ bảng heat map 14 cột (cuộn ngang trong khối)  │               │
 │            │ └───────────────────────────────────────────────┘               │
 │            │ 3. Daily UA Cohort: thanh lọc → bảng                            │
@@ -49,6 +50,16 @@ Chiều rộng thiết kế: **1440px**. Nhỏ nhất **1280px**; màn hình h�
 │            │ 6. Monetization – Ad: 4 ô KPI → biểu đồ                         │
 │            │ 7. Level Analysis: 3 thẻ → 3 biểu đồ → bảng chi tiết             │
 └────────────┴─────────────────────────────────────────────────────────────────┘
+
+Tablet (768px–1023px) & Mobile (< 768px):
+┌──────────────────────────────────────────────────────────┐
+│ HEADER (2 hàng gọn: tiêu đề + Cập nhật/☀☾; khoảng ngày)  │
+├──────────────────────────────────────────────────────────┤
+│ MENU NGANG DÍNH (cuộn ngang): Acquisition · LevelPlay · …│
+├──────────────────────────────────────────────────────────┤
+│ NỘI DUNG (tablet: lưới 2 cột; mobile: 1 cột xếp dọc)     │
+│ Bảng rộng cuộn ngang nội bộ trong khung .table-scroll    │
+└──────────────────────────────────────────────────────────┘
 ```
 
 Quy tắc chung:
@@ -181,15 +192,36 @@ Màu đi theo **thực thể**, không đi theo thứ tự (nguyên tắc của 
 
 ## Responsive
 
-- **Chỉ hỗ trợ desktop** (D-03). Thiết kế cho chiều rộng 1440px, tối thiểu 1280px.
-- Khi cửa sổ hẹp hơn 1280px, trang giữ bố cục và cuộn ngang. Không xếp lại khối, không có giao diện mobile riêng.
-- Trong khoảng 1280–1440px, 3 thẻ Acquisition và các ô KPI co đều theo chiều rộng. Bảng LevelPlay, bảng Level và bảng UA cuộn ngang bên trong khối của mình.
-- Ở zoom trình duyệt 125% trở lên (chiều rộng hiệu dụng dưới 1280px), menu thu gọn thành cột icon 56px; di chuột vào thì hiện tên. Cần kiểm tra lại trên bản dựng (xem Tiêu chí hoàn thành).
+Thiết kế sử dụng bố cục linh hoạt (fluid) để hiển thị cân đối trên mọi kích thước màn hình và không tạo cuộn ngang toàn trang (`scrollWidth <= clientWidth`):
+
+- **Màn hình rộng (`>= 1440px`, gồm `1920px+`):**
+  - Header dính trên cùng (`64px`), sidebar trái `220px` dính dưới header.
+  - Vùng nội dung (`.content`) giãn toàn bộ không gian ngang còn lại (`max-width: none`, `padding: 32px`, `gap: 32px`), không giới hạn hẹp lệch trái gây khoảng trống thừa bên phải.
+  - Các lưới `.cols-2`, `.cols-3`, `.cols-4` hiển thị đầy đủ 2 / 3 / 4 cột bằng nhau.
+- **Desktop / Laptop (`1024px–1439px`):**
+  - Giữ bố cục header dính (`64px`) + sidebar trái + vùng nội dung, không cuộn ngang toàn trang.
+  - Từ `1280px–1439px`: sidebar rộng `220px` đầy đủ nhãn, `.content` dùng `padding: 24px` (hoặc `32px` từ `1360px`), lưới giữ nguyên 2 / 3 / 4 cột.
+  - Từ `1024px–1279px` (hoặc khi zoom trình duyệt làm chiều rộng hiệu dụng dưới `1280px`): sidebar thu gọn thành cột icon `56px` (vẫn giữ nhãn cho trình đọc màn hình và `title` khi di chuột), `.content` dùng `padding: 24px`, giúp các thẻ và biểu đồ có đủ bề rộng.
+- **Tablet (`768px–1023px`):**
+  - Header cho phép xuống dòng gọn thành 2 hàng (hàng trên: tiêu đề + thời gian cập nhật và nút sáng/tối; hàng dưới: bộ chọn khoảng ngày) và bỏ cố định để không chiếm diện tích dọc.
+  - Menu điều hướng chuyển thành thanh ngang cuộn được ở mép trên (dính tại `top: 0`), giữ nguyên chức năng nhảy tới khối và trạng thái `aria-current="true"`.
+  - Vùng `.content` dùng `padding: 20px 16px`, `gap: 20px`.
+  - Lưới `.cols-4`, `.cols-3`, `.cols-2` hiển thị **2 cột** đều nhau.
+- **Mobile (`< 768px`):**
+  - Header xếp gọn tự nhiên không dính trên cùng; tiêu đề, dòng cập nhật, nút sáng/tối và bộ chọn khoảng ngày tự xuống dòng vừa khít chiều rộng màn hình.
+  - Menu điều hướng dạng thanh ngang cuộn được dính ở mép trên (`top: 0`).
+  - Vùng `.content` dùng `padding: 16px 12px`, `gap: 16px`; `.block` và `.card` giảm lề trong xuống `12px`.
+  - Lưới `.cols-4`, `.cols-3`, `.cols-2` xếp dọc thành **1 cột**.
+- **Điều khiển, biểu đồ và bảng:**
+  - `.block-head` và `.toolbar` tự xuống dòng (`flex-wrap: wrap`) khi thiếu chỗ; các ô nhập và nút chọn không tràn khỏi khung thẻ.
+  - Popover (`.select-pop`, `.colmenu-pop`, `.info-pop`) giới hạn chiều rộng theo viewport và tự căn lại vị trí để không bị cắt hoặc đẩy trang cuộn ngang.
+  - Biểu đồ ECharts dùng `ResizeObserver` tự `resize` khi container đổi kích thước theo breakpoint; khi khung quá hẹp so với nhãn cuối đường (`endLabel`), biểu đồ ẩn `endLabel` để giữ vùng vẽ dễ đọc và luôn giữ chú giải.
+  - Bảng dữ liệu rộng (LevelPlay, Daily UA Cohort, Detail Metrics by Level) chỉ cuộn ngang nội bộ bên trong `.table-scroll`.
 
 ## Truy cập (accessibility)
 
 - Đi qua mọi điều khiển được bằng phím Tab. Focus luôn có viền nhìn thấy được (xem bảng màu).
-- Mỗi biểu đồ có tiêu đề dạng chữ và một cách xem số liệu dạng bảng: bảng của khối, hoặc nút "Xem bảng" mở bảng số ngay dưới biểu đồ.
+- Mỗi biểu đồ có tiêu đề dạng chữ, tooltip hiển thị đầy đủ giá trị tại từng điểm và bảng số đi kèm ở các khối có bảng (LevelPlay, UA Cohort, Detail Metrics by Level).
 - Thông tin không bao giờ chỉ dựa vào màu. Đường LevelPlay khác ở nét đứt. Lỗi luôn có icon và chữ. Heat map vẫn in số trong ô.
 - Tôn trọng cài đặt giảm chuyển động (`prefers-reduced-motion`): tắt hiệu ứng skeleton và cuộn mượt.
 
@@ -206,6 +238,6 @@ Màu đi theo **thực thể**, không đi theo thứ tự (nguyên tắc của 
 - [x] Có wireframe tổng thể, thứ tự khối và kích thước tương đối.
 - [x] Mọi khối có đủ 3 trạng thái: đang tải, rỗng, lỗi.
 - [x] Bảng màu có mã hex cho cả sáng và tối. Bộ màu dữ liệu đã chạy validator. Chữ trên nền đạt tương phản ≥ 4.5:1, riêng icon lỗi có chữ đi kèm.
-- [x] Đã ghi rõ phạm vi responsive (chỉ desktop).
+- [x] Đã ghi rõ phạm vi responsive đa màn hình (mobile, tablet, desktop, màn hình rộng).
 - [x] Người dùng chốt Q-35 (biểu đồ hai trục và màu heat map).
 - [ ] Xem lại bằng bản dựng thật: nhãn không chồng nhau, zoom 125%, giao diện tối.

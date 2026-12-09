@@ -1,12 +1,14 @@
 import { ERROR_MESSAGES, SOURCE_LABELS, type SourceName } from '@trainaway/contract';
 import { AlertTriangle, Info as InfoIcon, RotateCw } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ApiError } from '../api';
 import { def, type MetricId } from '../content/metrics';
 
 /** Nút (i): mở khi hover hoặc focus bàn phím, Esc để đóng (05, F-08b). */
 export function Info({ metric, text }: { metric?: MetricId; text?: string }) {
   const [open, setOpen] = useState(false);
+  const [shiftX, setShiftX] = useState(0);
+  const popRef = useRef<HTMLSpanElement>(null);
   const id = useId();
   const content = text ?? (metric ? def(metric) : '');
   useEffect(() => {
@@ -14,6 +16,15 @@ export function Info({ metric, text }: { metric?: MetricId; text?: string }) {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  useLayoutEffect(() => {
+    if (!open || !popRef.current) {
+      setShiftX(0);
+      return;
+    }
+    const r = popRef.current.getBoundingClientRect();
+    if (r.right > window.innerWidth - 8) setShiftX(window.innerWidth - 8 - r.right);
+    else if (r.left < 8) setShiftX(8 - r.left);
   }, [open]);
   return (
     <span className="info" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
@@ -28,7 +39,13 @@ export function Info({ metric, text }: { metric?: MetricId; text?: string }) {
         <InfoIcon size={14} aria-hidden />
       </button>
       {open && (
-        <span role="tooltip" id={id} className="info-pop">
+        <span
+          ref={popRef}
+          role="tooltip"
+          id={id}
+          className="info-pop"
+          style={shiftX ? { transform: `translateX(${shiftX}px)` } : undefined}
+        >
           {content}
         </span>
       )}

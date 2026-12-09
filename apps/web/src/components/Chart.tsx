@@ -1,13 +1,12 @@
 // Biểu đồ dùng chung (ECharts) theo 05: một hoặc hai biểu đồ xếp chồng chung trục X (Q-35),
 // nét đứt cho LevelPlay đối chiếu, điểm "tạm tính" rỗng ruột (BR-04), ngắt đường ở ngày không có dữ liệu (R-02),
-// tooltip có đường dóng dọc và giá trị mọi chuỗi, nút "Xem bảng" để đọc số dạng bảng.
+// tooltip có đường dóng dọc và giá trị mọi chuỗi.
 
 import type { Num } from '@trainaway/contract';
 import { BarChart, LineChart } from 'echarts/charts';
 import { AxisPointerComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { Table2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { prefersReducedMotion, useIsDark } from '../hooks';
 import { chartDate, DASH, tableDate } from '../lib/format';
@@ -51,15 +50,60 @@ interface Props {
   provisionalFrom?: string;
   /** Ghi chú cạnh chú giải, ví dụ "LevelPlay: không tải được". */
   legendNote?: string;
+  /** Hiện nhãn tên ở cuối đường khi có nhiều chuỗi (mặc định: true). */
+  endLabels?: boolean;
+  /** Luôn hiện hàng chú giải (ngay cả khi chỉ có 1 chuỗi). */
+  showLegend?: boolean;
+  /** Giữ khoảng trống hàng chú giải ngay cả khi chỉ có 1 chuỗi để thẳng hàng giữa các thẻ. */
+  reserveLegend?: boolean;
+  /** Hiện lưới dọc mờ theo trục X. */
+  verticalGrid?: boolean;
 }
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export function Chart({ x, panels, height, label, provisionalFrom, legendNote }: Props) {
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function textWidthPx(text: string, font: string): number {
+  if (measureCtx === undefined) {
+    measureCtx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+  }
+  if (!measureCtx) return text.length * 7.2;
+  measureCtx.font = `12px ${font}`;
+  return measureCtx.measureText(text).width;
+}
+
+function computeLeftPad(panels: Panel[], font: string): number {
+  let maxPx = 16;
+  for (const p of panels) {
+    const nums = p.series.flatMap((s) => s.values).filter((v): v is number => v != null && Number.isFinite(v));
+    const rawMax = nums.length ? Math.max(0, ...nums) : 1;
+    const rawMin = nums.length ? Math.min(0, ...nums) : 0;
+    const ceilVal =
+      rawMax > 0 && rawMax <= 1 ? Math.min(1, rawMax * 1.2) : rawMax > 1 ? Math.ceil(rawMax * 1.2) : 1;
+    const fmt = p.axisFmt ?? ((v: number) => p.fmt(v));
+    for (const v of [0, rawMin, rawMax, ceilVal]) {
+      maxPx = Math.max(maxPx, textWidthPx(fmt(v), font));
+    }
+  }
+  return Math.max(32, Math.ceil(maxPx) + 12);
+}
+
+export function Chart({
+  x,
+  panels,
+  height,
+  label,
+  provisionalFrom,
+  legendNote,
+  endLabels = true,
+  showLegend = false,
+  reserveLegend = false,
+  verticalGrid = false,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const dark = useIsDark();
-  const [showTable, setShowTable] = useState(false);
+  const [width, setWidth] = useState(0);
 
   const labels = x.kind === 'date' ? x.dates.map(chartDate) : x.levels.map(String);
   const fullLabel = (i: number) => (x.kind === 'date' ? tableDate(x.dates[i]!) : `Level ${x.levels[i]}`);
@@ -70,36 +114,31 @@ export function Chart({ x, panels, height, label, provisionalFrom, legendNote }:
 
   const option = useMemo(() => {
     const mode = dark ? 'dark' : 'light';
+    const font = cssVar('--font');
     const ink2 = cssVar('--ink-2');
     const grid = cssVar('--grid');
     const axis = cssVar('--axis');
     const card = cssVar('--bg-card');
     const n = panels.length;
-    const top = multi ? 32 : 12;
+    const top = 12;
     const gap = 24;
     const bottom = 28;
     const avail = height - top - bottom - gap * (n - 1);
     const each = avail / n;
     // Chỗ cho nhãn cuối đường (endLabel), ước lượng 7px mỗi ký tự ở cỡ chữ 12px.
+    // Trên khung hẹp hoặc khi tắt endLabels, ẩn endLabel để giữ vùng vẽ rộng và cân đối.
     const labelRoom = 16 + 7 * Math.max(0, ...allSeries.filter(({ s }) => s.type !== 'bar').map(({ s }) => s.name.length));
+    const showEndLabel = endLabels && multi && (width === 0 || labelRoom <= width * 0.28);
+    const leftPad = computeLeftPad(panels, font);
 
     return {
       animation: !prefersReducedMotion(),
       backgroundColor: 'transparent',
-      textStyle: { color: ink2, fontFamily: cssVar('--font') },
-      legend: multi
-        ? {
-            top: 0,
-            left: 0,
-            itemWidth: 18,
-            itemHeight: 8,
-            textStyle: { color: ink2, fontSize: 12 },
-            data: allSeries.map(({ s }) => s.name),
-          }
-        : undefined,
+      textStyle: { color: ink2, fontFamily: font },
       axisPointer: { link: [{ xAxisIndex: 'all' }] },
       tooltip: {
         trigger: 'axis',
+        confine: true,
         axisPointer: { type: 'line', lineStyle: { color: axis } },
         backgroundColor: card,
         borderColor: axis,
@@ -116,8 +155,8 @@ export function Chart({ x, panels, height, label, provisionalFrom, legendNote }:
         },
       },
       grid: panels.map((_, k) => ({
-        left: 64,
-        right: multi ? labelRoom : 16,
+        left: leftPad,
+        right: showEndLabel ? labelRoom : 16,
         top: top + k * (each + gap),
         height: each,
       })),
@@ -129,6 +168,7 @@ export function Chart({ x, panels, height, label, provisionalFrom, legendNote }:
         axisLine: { lineStyle: { color: axis } },
         axisTick: { show: false },
         axisLabel: { show: k === n - 1, color: ink2, fontSize: 12, hideOverlap: true },
+        splitLine: verticalGrid ? { show: true, lineStyle: { color: grid, width: 1 } } : undefined,
       })),
       yAxis: panels.map((p, k) => ({
         type: 'value',
@@ -166,19 +206,24 @@ export function Chart({ x, panels, height, label, provisionalFrom, legendNote }:
             lineStyle: { color, width: 2, type: s.dashed ? [6, 4] : 'solid' },
             itemStyle: { color, borderColor: color, borderWidth: 2 },
             emphasis: { disabled: true },
-            endLabel: multi ? { show: true, formatter: s.name, color, fontSize: 12 } : undefined,
+            endLabel: showEndLabel ? { show: true, formatter: s.name, color, fontSize: 12 } : undefined,
           };
         }),
       ),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dark, height, JSON.stringify(panels.map((p) => p.series)), JSON.stringify(x), provisionalFrom]);
+  }, [dark, height, width, endLabels, verticalGrid, JSON.stringify(panels.map((p) => p.series)), JSON.stringify(x), provisionalFrom]);
 
   useEffect(() => {
     if (!ref.current) return;
     const c = echarts.init(ref.current);
     chart.current = c;
-    const ro = new ResizeObserver(() => c.resize());
+    setWidth(ref.current.clientWidth);
+    const ro = new ResizeObserver((entries) => {
+      const w = Math.round(entries[0]?.contentRect.width ?? ref.current?.clientWidth ?? 0);
+      setWidth((prev) => (prev === w ? prev : w));
+      c.resize();
+    });
     ro.observe(ref.current);
     return () => {
       ro.disconnect();
@@ -191,46 +236,45 @@ export function Chart({ x, panels, height, label, provisionalFrom, legendNote }:
     chart.current?.setOption(option as echarts.EChartsCoreOption, true);
   }, [option]);
 
+  const mode = dark ? 'dark' : 'light';
+  const showLegendItems = multi || showLegend;
+  const showLegendRow = showLegendItems || !!legendNote || reserveLegend;
+
   return (
     <div>
-      {legendNote && <div className="legend-note">{legendNote}</div>}
+      {showLegendRow && (
+        <div className="chart-legend">
+          {showLegendItems &&
+            allSeries.map(({ s }) => {
+              const color = COLORS[s.color][mode];
+              return (
+                <span key={s.id} className="chart-legend-item">
+                  {s.type === 'bar' ? (
+                    <span className="chart-legend-bar" style={{ background: color }} aria-hidden />
+                  ) : (
+                    <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden>
+                      <line
+                        x1="0"
+                        y1="5"
+                        x2="20"
+                        y2="5"
+                        stroke={color}
+                        strokeWidth="2"
+                        strokeDasharray={s.dashed ? '5 3' : undefined}
+                      />
+                    </svg>
+                  )}
+                  <span>{s.name}</span>
+                </span>
+              );
+            })}
+          {legendNote && <span className="legend-note">{legendNote}</span>}
+        </div>
+      )}
       <div className="chart-wrap">
         <div ref={ref} style={{ height }} role="img" aria-label={label} />
         {empty && <div className="chart-empty">{EMPTY_TEXT}</div>}
       </div>
-      <button type="button" className="btn small" onClick={() => setShowTable((v) => !v)} aria-expanded={showTable}>
-        <Table2 size={14} aria-hidden /> {showTable ? 'Ẩn bảng' : 'Xem bảng'}
-      </button>
-      {showTable && (
-        <div className="data-view table-scroll">
-          <table className="data">
-            <caption className="small muted" style={{ textAlign: 'left', padding: 4 }}>
-              {label}
-            </caption>
-            <thead>
-              <tr>
-                <th className="left">{x.kind === 'date' ? 'Ngày' : 'Level'}</th>
-                {allSeries.map(({ s }) => (
-                  <th key={s.id}>{s.name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {labels.map((_, i) => (
-                <tr key={i}>
-                  <td className="left">
-                    {fullLabel(i)}
-                    {isProvisional(i) ? ' (tạm tính)' : ''}
-                  </td>
-                  {allSeries.map(({ s, p }) => (
-                    <td key={s.id}>{s.values[i] == null ? DASH : p.fmt(s.values[i]!)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
     </div>
   );
 }

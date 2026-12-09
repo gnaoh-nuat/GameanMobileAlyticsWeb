@@ -25,7 +25,11 @@ export function Select<T extends string = string>({
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [placement, setPlacement] = useState<{ right: boolean; up: boolean }>({ right: false, up: false });
+  const [placement, setPlacement] = useState<{ right: boolean; up: boolean; shiftX: number }>({
+    right: false,
+    up: false,
+    shiftX: 0,
+  });
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -41,7 +45,7 @@ export function Select<T extends string = string>({
     if (disabled || options.length === 0) return;
     const idx = initialIndex ?? (selectedIndex >= 0 ? selectedIndex : 0);
     setActiveIndex(Math.max(0, Math.min(idx, options.length - 1)));
-    setPlacement({ right: false, up: false });
+    setPlacement({ right: false, up: false, shiftX: 0 });
     setOpen(true);
   };
 
@@ -58,11 +62,15 @@ export function Select<T extends string = string>({
     if (!open || !wrapRef.current || !popRef.current) return;
     const wrapRect = wrapRef.current.getBoundingClientRect();
     const popRect = popRef.current.getBoundingClientRect();
-    const right = wrapRect.left + popRect.width > window.innerWidth - 8;
+    const right = wrapRect.left + popRect.width > window.innerWidth - 8 && wrapRect.right - popRect.width >= 8;
+    const shiftX =
+      !right && wrapRect.left + popRect.width > window.innerWidth - 8
+        ? Math.max(8 - wrapRect.left, window.innerWidth - 8 - (wrapRect.left + popRect.width))
+        : 0;
     const up =
       wrapRect.bottom + 4 + popRect.height > window.innerHeight - 8 &&
       wrapRect.top - 4 - popRect.height >= 8;
-    setPlacement({ right, up });
+    setPlacement({ right, up, shiftX });
   }, [open]);
 
   useEffect(() => {
@@ -150,6 +158,7 @@ export function Select<T extends string = string>({
           role="listbox"
           aria-labelledby={triggerId}
           className={`select-pop${placement.right ? ' is-right' : ''}${placement.up ? ' is-up' : ''}`}
+          style={placement.shiftX ? { transform: `translateX(${placement.shiftX}px)` } : undefined}
         >
           {options.map((opt, idx) => {
             const selected = opt.value === value;

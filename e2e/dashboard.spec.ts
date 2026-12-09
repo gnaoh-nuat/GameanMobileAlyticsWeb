@@ -34,12 +34,71 @@ test('TC-18: không ô nào hiển thị NaN, Infinity, null, undefined hay ô t
   expect(empty).toBe(0);
 });
 
+test('TC-37: khối Acquisition căn thẳng hàng 3 biểu đồ và chú giải', async ({ page }) => {
+  await openReady(page);
+  const acq = block(page, 'acquisition');
+  await expect(acq.locator('.chart-legend').nth(0)).toContainText('Active Users (BigQuery)');
+  await expect(acq.locator('.chart-legend').nth(0)).toContainText('Active Users (LevelPlay Unity)');
+  await expect(acq.locator('.chart-legend').nth(1)).toContainText('New Users (BigQuery)');
+  await expect(acq.locator('.chart-legend').nth(2)).toContainText('Uninstall Users (BigQuery)');
+  await expect(acq.getByText('Daily actives')).toBeVisible();
+  await expect(acq.getByText('Total uninstalls')).toBeVisible();
+  await expect(acq.getByRole('button', { name: 'Xem bảng' })).toHaveCount(0);
+  const geom = await acq.evaluate((el) => {
+    const wraps = [...el.querySelectorAll('.chart-wrap')].map((w) => w.getBoundingClientRect());
+    return {
+      chartTops: wraps.map((r) => r.top),
+      chartBottoms: wraps.map((r) => r.bottom),
+      chartHeights: wraps.map((r) => r.height),
+    };
+  });
+  expect(geom.chartTops).toHaveLength(3);
+  expect(Math.max(...geom.chartTops) - Math.min(...geom.chartTops)).toBeLessThanOrEqual(1);
+  expect(Math.max(...geom.chartBottoms) - Math.min(...geom.chartBottoms)).toBeLessThanOrEqual(1);
+  expect(Math.max(...geom.chartHeights) - Math.min(...geom.chartHeights)).toBeLessThanOrEqual(1);
+});
+
 test('TC-20: đổi sang 14 ngày qua thì URL và các khối cập nhật', async ({ page }) => {
   await openReady(page);
   await choose(page, page.getByRole('combobox').first(), '14 ngày qua');
   await expect(page).toHaveURL(/from=2026-10-25&to=2026-11-07/);
   await expect(block(page, 'levelplay').getByText('14 / 14 dòng')).toBeVisible();
   await expect(block(page, 'ua-cohort').locator('tbody tr')).toHaveCount(7);
+});
+
+test('TC-20b: DatePicker tùy biến chọn khoảng ngày và điều hướng bàn phím', async ({ page }) => {
+  await openReady(page);
+  const fromBtn = page.getByRole('button', { name: 'Từ ngày' });
+  const toBtn = page.getByRole('button', { name: 'Đến ngày' });
+  await expect(fromBtn).toBeDisabled();
+  await expect(toBtn).toBeDisabled();
+  await expect(fromBtn).toHaveText('01/11/2026');
+
+  await choose(page, page.getByRole('combobox').first(), 'Tùy chọn');
+  await expect(fromBtn).toBeEnabled();
+  await expect(toBtn).toBeEnabled();
+
+  await fromBtn.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Tháng 11, 2026')).toBeVisible();
+  // Ngày sau max (07/11) phải bị khóa.
+  await expect(dialog.getByRole('button', { name: '08/11/2026' })).toBeDisabled();
+  // Di chuyển bằng phím mũi tên sang phải từ 01/11 -> 02/11 rồi nhấn Enter để chọn.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(fromBtn).toHaveText('02/11/2026');
+
+  // Mở lại lịch bằng bàn phím và đóng bằng Escape.
+  await fromBtn.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(page).toHaveURL(/from=2026-11-02&to=2026-11-07/);
+  await expect(block(page, 'levelplay').getByText('6 / 6 dòng')).toBeVisible();
 });
 
 test('TC-21: khoảng ngày chưa có dữ liệu', async ({ page }) => {
@@ -255,7 +314,7 @@ test('TC-55: giao diện tối theo hệ điều hành, nhớ lựa chọn', asy
   expect(await bg()).toBe('rgb(249, 249, 249)');
 });
 
-test('TC-56: menu trái', async ({ page }) => {
+test('TC-56: menu điều hướng', async ({ page }) => {
   await openReady(page);
   await page.getByRole('navigation').getByRole('link', { name: 'Retention' }).click();
   await expect(page).toHaveURL(/#retention$/);
@@ -266,9 +325,86 @@ test('TC-56: menu trái', async ({ page }) => {
   );
 });
 
-test('TC-58: không cuộn ngang ở 1280px', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test('TC-58: responsive đa màn hình từ mobile (390px) tới màn rộng (1920px)', async ({ page }) => {
   await openReady(page);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+
+  for (const vp of [
+    { width: 1920, height: 1080 },
+    { width: 1280, height: 800 },
+    { width: 1024, height: 768 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    // Chờ ResizeObserver / layout ổn định sau khi đổi viewport.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+      .toBeLessThanOrEqual(0);
+  }
+
+  // 1920px: vùng nội dung giãn hết phần còn lại cạnh sidebar 220px, không dư khoảng trống bên phải.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const wide = await page.evaluate(() => {
+    const nav = document.querySelector('.sidenav')!.getBoundingClientRect();
+    const content = document.querySelector('.content')!.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('#acquisition .cols-3 > .card')].map((c) => c.getBoundingClientRect());
+    return { navWidth: nav.width, contentLeft: content.left, contentRight: content.right, cardTops: cards.map((c) => c.top) };
+  });
+  expect(wide.navWidth).toBe(220);
+  expect(wide.contentRight).toBeGreaterThanOrEqual(1900);
+  expect(Math.max(...wide.cardTops) - Math.min(...wide.cardTops)).toBeLessThanOrEqual(2);
+
+  // 1024px: sidebar thu gọn còn 56px, vẫn nằm cạnh nội dung.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const compact = await page.evaluate(() => {
+    const nav = document.querySelector('.sidenav')!.getBoundingClientRect();
+    const content = document.querySelector('.content')!.getBoundingClientRect();
+    return { navWidth: nav.width, contentLeft: content.left };
+  });
+  expect(compact.navWidth).toBe(56);
+  expect(compact.contentLeft).toBeGreaterThanOrEqual(55);
+
+  // 768px (tablet): menu nằm ngang trên cùng, lưới 4 cột và 3 cột co về 2 cột.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const tablet = await page.evaluate(() => {
+    const nav = document.querySelector('.sidenav')!.getBoundingClientRect();
+    const content = document.querySelector('.content')!.getBoundingClientRect();
+    const adCards = [...document.querySelectorAll('#ad .cols-4 > .card')].map((c) => c.getBoundingClientRect());
+    return {
+      navBottom: nav.bottom,
+      contentTop: content.top,
+      row1Top: adCards[0]!.top,
+      row1SecondTop: adCards[1]!.top,
+      row2Top: adCards[2]!.top,
+    };
+  });
+  expect(tablet.navBottom).toBeLessThanOrEqual(tablet.contentTop + 1);
+  expect(Math.abs(tablet.row1Top - tablet.row1SecondTop)).toBeLessThanOrEqual(2);
+  expect(tablet.row2Top).toBeGreaterThan(tablet.row1Top + 10);
+
+  // 390px (mobile): lưới co về 1 cột, bảng cuộn ngang nội bộ, menu ngang vẫn điều hướng được.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('#acquisition .cols-3 > .card')].map((c) => c.getBoundingClientRect());
+    const lpScroll = document.querySelector('#levelplay .table-scroll')!;
+    return {
+      c0Bottom: cards[0]!.bottom,
+      c1Top: cards[1]!.top,
+      c1Bottom: cards[1]!.bottom,
+      c2Top: cards[2]!.top,
+      lpOverflow: lpScroll.scrollWidth > lpScroll.clientWidth,
+      lpWidth: lpScroll.getBoundingClientRect().width,
+    };
+  });
+  expect(mobile.c1Top).toBeGreaterThan(mobile.c0Bottom);
+  expect(mobile.c2Top).toBeGreaterThan(mobile.c1Bottom);
+  expect(mobile.lpOverflow).toBe(true);
+  expect(mobile.lpWidth).toBeLessThanOrEqual(390);
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Retention' }).click();
+  await expect(page).toHaveURL(/#retention$/);
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Retention', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
 });
