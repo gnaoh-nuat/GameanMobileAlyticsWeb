@@ -2,7 +2,7 @@
 title: Metrics Definition (KPI Dictionary) — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-07
+updated: 2026-12-08
 depends_on: [01-scope-prd.md, open-questions.md]
 ---
 
@@ -25,7 +25,7 @@ depends_on: [01-scope-prd.md, open-questions.md]
 - `Google Ads (qua BQ)`: dữ liệu Google Ads được chuyển vào BigQuery bằng Data Transfer Service (Q-04, thông lệ).
 - **Tên event và cột** theo schema chuẩn của Firebase Analytics export (Q-17, thông lệ). Schema chi tiết và ánh xạ chỉ số → cột ở [04-data-dictionary.md](04-data-dictionary.md). Chưa kiểm chứng với dữ liệu thật (Q-29).
 
-**Khoảng ngày:** người dùng chọn khoảng ngày `[start, end]`. `N` là số ngày trong khoảng, ví dụ chọn 8 ngày liên tiếp thì N = 8. **Ngày được cắt theo giờ UTC+7, tức giờ Việt Nam (Q-11, đã trả lời).** **Ngoại lệ:** LevelPlay API chỉ trả ngày theo UTC và không đổi được, nên khối LevelPlay dùng ngày UTC (BR-02, Q-32).
+**Khoảng ngày:** người dùng chọn khoảng ngày `[start, end]`. `N` là số ngày lịch trong khoảng, kể cả ngày nguồn không có dữ liệu (Q-40). Ví dụ chọn 8 ngày liên tiếp thì N = 8. **Ngày được cắt theo giờ UTC+7, tức giờ Việt Nam (Q-11, đã trả lời).** **Ngoại lệ:** LevelPlay API chỉ trả ngày theo UTC và không đổi được, nên khối LevelPlay dùng ngày UTC (BR-02, Q-32).
 
 **Quy tắc chung cho chỉ số tính ra:**
 - **R-01:** mẫu số bằng 0 hoặc không có dữ liệu thì hiển thị `—`. Không hiển thị `0`, `NaN` hay `Infinity`.
@@ -102,7 +102,7 @@ Một **cohort** là nhóm user cài game trong cùng một ngày. Chi phí và 
 
 | ID | Chỉ số | Định nghĩa | Công thức | Đơn vị | Nguồn | Nguồn chuẩn | Độ chi tiết | Khi không có dữ liệu | Định dạng | Căn cứ |
 |---|---|---|---|---|---|---|---|---|---|---|
-| M-31 | Retention Dn (n = 1, 3, 7) | Tỷ lệ user mới của một ngày cài quay lại chơi **đúng** vào ngày thứ n sau đó | `User của cohort ngày d có hoạt động vào đúng ngày d+n / M-05(d)`. Thẻ KPI: trung bình có trọng số theo cỡ cohort, tức `Σ user quay lại / Σ M-05` của các cohort đủ n ngày. Nếu M-05(d) = 0 hoặc d+n > hôm nay thì `—` | % | BQ | BQ | ngày cohort | — | 18.83% | Đã xác nhận (Q-19) |
+| M-31 | Retention Dn (n = 1, 3, 7) | Tỷ lệ user mới của một ngày cài quay lại chơi **đúng** vào ngày thứ n sau đó | `User của cohort ngày d có hoạt động vào đúng ngày d+n / M-05(d)`. Thẻ KPI: trung bình có trọng số theo cỡ cohort, tức `Σ user quay lại / Σ M-05` của các cohort đủ n ngày. Nếu M-05(d) = 0 hoặc d+n ≥ hôm nay (hôm nay chưa có dữ liệu, A-02; Q-40) thì `—` | % | BQ | BQ | ngày cohort | — | 18.83% | Đã xác nhận (Q-19) |
 
 ## 6. Monetization – Ad
 
@@ -119,7 +119,7 @@ M-32 → M-35 cần game **tự gửi** event `ad_impression` vào Firebase. Eve
 
 ## 7. Level Analysis
 
-`Level L` là số thứ tự level, bắt đầu từ 1. Nhóm này dùng cohort user có `first_open` trong khoảng ngày đang chọn, lọc thêm theo phiên bản app (Q-23). Level của mỗi event lấy từ tham số level gắn trên `level_start`/`level_end`, `ad_impression` và `in_app_purchase`; tên event và tham số là quy ước đề xuất, cần dev xác nhận (Q-30).
+`Level L` là số thứ tự level, bắt đầu từ 1. Nhóm này dùng cohort user có `first_open` trong khoảng ngày đang chọn, lọc thêm theo phiên bản app (Q-23). Event của cohort được tính từ `first_open` tới hết ngày kết thúc của khoảng (Q-40). Level của mỗi event lấy từ tham số level gắn trên `level_start`/`level_end`, `ad_impression` và `in_app_purchase`; tên event và tham số là quy ước đề xuất, cần dev xác nhận (Q-30).
 
 | ID | Chỉ số | Định nghĩa | Công thức | Đơn vị | Nguồn | Nguồn chuẩn | Độ chi tiết | Khi không có dữ liệu | Định dạng | Căn cứ |
 |---|---|---|---|---|---|---|---|---|---|---|

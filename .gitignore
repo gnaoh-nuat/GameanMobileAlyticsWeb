@@ -5,15 +5,13 @@
 *service-account*.json
 *credentials*.json
 
-# Node / Next.js
+# Node / Vite
 node_modules/
-.next/
 out/
 build/
 dist/
 coverage/
 *.tsbuildinfo
-next-env.d.ts
 
 # Playwright
 test-results/
@@ -31,3 +29,6 @@ Thumbs.db
 
 # Cài đặt cục bộ của Claude Code
 .claude/settings.local.json
+
+# Dữ liệu giả xuất bằng npm run fake:export (sinh lại được từ seed)
+apps/api/fixtures/

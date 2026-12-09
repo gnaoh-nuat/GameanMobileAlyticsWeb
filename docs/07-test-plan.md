@@ -2,7 +2,7 @@
 title: Test Plan + Test Cases + QA Checklist — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-07
+updated: 2026-12-08
 depends_on: [01-scope-prd.md, 02-metrics.md, 04-data-dictionary.md, 05-design.md, 06-architecture.md]
 ---
 
@@ -17,8 +17,8 @@ Soạn **trước khi code** (theo hướng dẫn). Mỗi test case trỏ tới 
 | Lớp | Kiểm tra gì | Công cụ | Dữ liệu |
 |---|---|---|---|
 | Đơn vị | Hàm tính chỉ số (02), quy tắc "—"/0 (R-01, R-02), định dạng số/ngày/tiền, cắt ngày UTC+7 (BR-01), chuẩn hóa `ad_format` (BR-11), đổi mã quốc gia (BR-08), tạo CSV (F-13) | Vitest | `samples/` và dữ liệu nhỏ viết trong test |
-| API | Endpoint `/api/*` (06) với BigQuery và LevelPlay giả lập: dạng JSON, `null` và `0`, mã lỗi, `sources`, xác thực IAP, job hằng ngày | Vitest, mock thư viện BigQuery và `fetch` | `samples/` |
-| Giao diện (E2E) | 7 khối, 3 trạng thái (05), bộ lọc, bảng, xuất file, sáng/tối, bàn phím | Playwright, API giả lập | `samples/` |
+| API | Endpoint `/api/*` của `apps/api` (06) với BigQuery và LevelPlay giả lập: dạng JSON, `null` và `0`, mã lỗi, `sources`, xác thực IAP, job hằng ngày | Vitest + `fastify.inject` (không mở cổng), nguồn dữ liệu `mock` | `samples/` |
+| Giao diện (E2E) | 7 khối, 3 trạng thái (05), bộ lọc, bảng, xuất file, sáng/tối, bàn phím | Playwright, chạy `apps/api` ở chế độ mock + `apps/web` | `samples/` và dữ liệu giả sinh bằng seed |
 | Đối chiếu số liệu | Số trên web so với số lấy thẳng từ nguồn (QA Checklist) | Truy vấn SQL chỉ đọc, giao diện LevelPlay và Google Ads | Dữ liệu thật trên staging, **khi có quyền truy cập** (Q-29) |
 
 **Ngoài phạm vi:** kiểm thử tải lớn (chỉ team nhỏ dùng), mobile (D-03), trình duyệt khác Chrome/Edge bản mới.
@@ -27,8 +27,8 @@ Soạn **trước khi code** (theo hướng dẫn). Mỗi test case trỏ tới 
 
 | Môi trường | Dữ liệu | Đăng nhập | Dùng cho |
 |---|---|---|---|
-| Máy dev | `samples/` qua mock | Bỏ qua IAP; header giả chỉ bật khi `NODE_ENV=test` | Đơn vị, API, E2E |
-| Staging (Cloud Run, Q-36) | Dataset thật, quyền chỉ đọc + `dashboard_agg` riêng của staging | IAP thật | E2E smoke test, đối chiếu số liệu, kiểm tra bảo mật |
+| Máy dev | `samples/` qua mock. Chạy 2 tiến trình: `api` (`DATA_SOURCE=mock`) và `web` (Vite dev server, proxy `/api` sang `api`) | Bỏ qua IAP; header giả chỉ bật khi `NODE_ENV=test` | Đơn vị, API, E2E |
+| Staging (2 dịch vụ Cloud Run `web` + `api` sau Load Balancer, Q-36) | Dataset thật, quyền chỉ đọc + `dashboard_agg` riêng của staging | IAP thật | E2E smoke test, đối chiếu số liệu, kiểm tra bảo mật |
 
 Ngày "hôm nay" trong test cố định là **08/11/2026 UTC+7**, để kết quả của BR-04 và cohort không thay đổi theo ngày chạy test. Khoảng ngày mặc định trong test: **01/11/2026 – 07/11/2026**.
 
@@ -112,7 +112,7 @@ Ngày "hôm nay" trong test cố định là **08/11/2026 UTC+7**, để kết q
 | TC-45 | Khối Retention | Xem KPI và biểu đồ | KPI dạng `12.50%`; 3 đường D1/D3/D7 có chú giải và nhãn ở cuối đường | F-07(a), 05 |
 | TC-46 | Khối Ad | Xem 4 KPI và biểu đồ | Đủ 4 KPI khớp công thức; biểu đồ trên là cột Impressions, biểu đồ dưới là đường Impressions/DAU, cùng trục X | F-09(a)(b), Q-35 |
 | TC-47 | Khối Level Overview, dữ liệu TC-02 với First Open = 2 | Xem 3 thẻ | Drop Before Level 1 = `0 (0.00%)`; với First Open 789, Start 739 thì hiện `50 (6.34%)` | F-10(a), M-38 |
-| TC-48 | Có 2 phiên bản app `1.0.0` và `1.1.0` | Chọn `1.1.0` trong dropdown của Win Rate by Level | Biểu đồ chỉ còn số của `1.1.0`; trục X từ level 1 tới level lớn nhất có dữ liệu | F-10(b)(c), Q-23 |
+| TC-48 | Có 2 phiên bản app `1.0.0` và `1.1.0` | Chọn `1.1.0` trong dropdown phiên bản của khối Level | Thẻ, 3 biểu đồ và bảng Detail chỉ còn số của `1.1.0` (Q-40); trục X từ level 1 tới level lớn nhất có dữ liệu | F-10(b)(c), Q-23 |
 | TC-49 | Game chưa gửi event level (Q-30) | Mở khối Level | Hiện "Chưa có dữ liệu level từ game", không hiện banner lỗi | 05, Q-30 |
 | TC-50 | Bảng Detail có 60 level | Chọn "Hiển thị 25"; bấm Next 2 lần; ẩn cột P-rate; bấm tiêu đề Level | Mỗi trang ≤ 25 dòng; "Page 3 / 3"; cột P-rate biến mất; thứ tự level đảo ngược | F-11 |
 | TC-51 | Bảng Detail | Xem heat map 6 cột theo F-12 | 6 cột có màu theo bậc, các cột khác không tô | F-12 |
@@ -129,9 +129,9 @@ Ngày "hôm nay" trong test cố định là **08/11/2026 UTC+7**, để kết q
 | ID | Điều kiện | Các bước | Kết quả mong đợi | Liên kết yêu cầu |
 |---|---|---|---|---|
 | TC-59 | Staging, tài khoản Google **không** có trong danh sách | Mở URL dashboard | Bị IAP chặn, không thấy trang và không gọi được `/api/*` | 06 (IAP), Q-37 |
-| TC-60 | Staging, gọi thẳng URL Cloud Run, đi vòng qua IAP, không có `x-goog-iap-jwt-assertion` | `curl` URL dịch vụ | Trả `401` hoặc `403` | 06 |
-| TC-61 | Bản build production | Tìm trong thư mục build và trong tab Network của DevTools các chuỗi tên biến bí mật và tiền tố `NEXT_PUBLIC_` | Không có giá trị secret nào; không có `NEXT_PUBLIC_` đi kèm biến bí mật; response chỉ có số liệu | 06 (Bảo mật), 03 |
-| TC-62 | Gọi `/api/jobs/daily` bằng tài khoản người dùng thường | Gửi request | Trả `403`; job không chạy | 06 (Job) |
+| TC-60 | Staging, gọi thẳng URL Cloud Run của `api` **hoặc** `web`, đi vòng qua Load Balancer và IAP, không có `x-goog-iap-jwt-assertion` | `curl` URL từng dịch vụ | Bị chặn (`401`, `403` hoặc `404` do ingress chỉ nhận traffic qua Load Balancer) | 06 |
+| TC-61 | Bản build production | Tìm trong `apps/web/dist`, trong image của dịch vụ `web` và trong tab Network của DevTools các chuỗi tên biến bí mật và tiền tố `VITE_` | Không có giá trị secret nào; không biến `VITE_*` nào chứa bí mật; response chỉ có số liệu | 06 (Bảo mật), 03 |
+| TC-62 | Tài khoản người dùng thường | Gọi `/api/jobs/daily` qua domain dashboard; thử chạy Cloud Run Job `daily-job` bằng tài khoản đó | Endpoint không tồn tại (`404`); không chạy được job vì thiếu quyền | 06 (Job), Q-39 |
 | TC-63 | Ô tìm campaign nhập `' OR 1=1 --` | Bấm "Lấy dữ liệu" | Không có kết quả lạ, không lỗi SQL; truy vấn dùng tham số | 06 (SQL injection) |
 
 ### Hiệu năng
@@ -194,6 +194,7 @@ Ngày "hôm nay" trong test cố định là **08/11/2026 UTC+7**, để kết q
 - Q-29: QA Checklist đối chiếu số liệu chỉ làm được khi có quyền truy cập dữ liệu thật.
 - Q-30, Q-31: TC-02, TC-34, TC-49 dùng tên event đề xuất; nếu dev đổi tên thì sửa dữ liệu test, không đổi kết quả mong đợi.
 - Q-36, Q-37: môi trường staging và danh sách email cho TC-59 → TC-65.
+- Q-39 (đã trả lời): job chạy bằng Cloud Run Job, TC-62 viết theo cách này.
 
 ## Tiêu chí hoàn thành
 

@@ -1,0 +1,13 @@
+{
+  "_note": "BR-08: tên quốc gia của Firebase (geo.country, tiếng Anh) → ISO 3166-1 alpha-2. Cập nhật tay khi có quốc gia mới.",
+  "Vietnam": "VN",
+  "Thailand": "TH",
+  "Indonesia": "ID",
+  "Philippines": "PH",
+  "Malaysia": "MY",
+  "Singapore": "SG",
+  "United States": "US",
+  "Japan": "JP",
+  "South Korea": "KR",
+  "India": "IN"
+}

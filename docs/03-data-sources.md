@@ -2,7 +2,7 @@
 title: Data Sources + API — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-07
+updated: 2026-12-08
 depends_on: [01-scope-prd.md, 02-metrics.md, open-questions.md]
 ---
 
@@ -151,7 +151,7 @@ Quy tắc chung:
 - Frontend không bao giờ gọi thẳng BigQuery hay LevelPlay. Mọi truy vấn đi qua backend.
 - Bearer token của LevelPlay chỉ nằm trong bộ nhớ backend, không ghi vào log.
 - Log không in giá trị của biến **Bí mật**.
-- Trên Cloud Run, các biến **Bí mật** lấy từ Secret Manager, và BigQuery dùng service account gắn với dịch vụ, nên không cần `GOOGLE_APPLICATION_CREDENTIALS`. Chi tiết ở [06-architecture.md](06-architecture.md#bảo-mật).
+- Trên dịch vụ `api` và job (Cloud Run), các biến **Bí mật** lấy từ Secret Manager, và BigQuery dùng service account gắn với dịch vụ, nên không cần `GOOGLE_APPLICATION_CREDENTIALS`. Chi tiết ở [06-architecture.md](06-architecture.md#bảo-mật).
 
 ---
 

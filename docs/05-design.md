@@ -2,7 +2,7 @@
 title: Design — Wireframe, Mockup, Design System — TrainAway Analytics Dashboard
 status: draft
 owner: Chủ dự án (Q-15)
-updated: 2026-12-07
+updated: 2026-12-08
 depends_on: [01-scope-prd.md, 02-metrics.md, 04-data-dictionary.md, open-questions.md]
 ---
 
@@ -87,7 +87,7 @@ Ba trạng thái chung (áp cho mọi khối nếu cột tương ứng ghi "chun
 | 4. Engagement (F-06) | 3 ô KPI. Bên dưới là 2 biểu đồ cạnh nhau, mỗi biểu đồ cao 240px | M-28, M-29, M-30 | Trái: 2 đường Engagement time và Session time (cùng đơn vị thời gian, một trục `MM:SS`). Phải: 1 đường Sessions / Active User | chung | chung | chung |
 | 5. Retention (F-07) | 3 ô KPI (D1, D3, D7). Biểu đồ cao 240px | M-31 | 3 đường D1/D3/D7 theo ngày cohort, có chú giải và nhãn ở cuối mỗi đường. Cohort chưa đủ n ngày thì đường dừng lại, không vẽ điểm | chung | chung | chung |
 | 6. Monetization – Ad (F-09) | 4 ô KPI. Biểu đồ cao 280px | M-32 → M-35 (đối chiếu M-12) | Hai biểu đồ xếp chồng, dùng chung trục X (Q-35): trên là cột Impressions (BigQuery) kèm đường nét đứt Impressions LevelPlay; dưới là đường Impressions / DAU | chung | chung. Ngày có Impressions = 0 vẫn có vị trí trên trục X | chung; LevelPlay lỗi thì xử lý như khối 1 |
-| 7a. Level Overview (F-10) | 3 thẻ số (First Open Users, User Start Level 1, Drop Before Level 1 dạng `50 (6.34%)`). 3 biểu đồ, mỗi biểu đồ có dropdown phiên bản app | M-36 → M-45, M-46/M-48, M-55, M-56 | Retain User by Level: cột theo level. Win Rate by Level: đường. IAP & Reward by Level: hai biểu đồ cột xếp chồng, chung trục X (Q-35) | chung | chung; dropdown phiên bản không có dữ liệu: "Phiên bản này chưa có dữ liệu level" | chung. Nếu thiếu event level (Q-30): "Chưa có dữ liệu level từ game" |
+| 7a. Level Overview (F-10) | 3 thẻ số (First Open Users, User Start Level 1, Drop Before Level 1 dạng `50 (6.34%)`). 3 biểu đồ. Một dropdown phiên bản app chung cho cả khối 7, đặt cạnh tiêu đề khối (Q-40) | M-36 → M-45, M-46/M-48, M-55, M-56 | Retain User by Level: cột theo level. Win Rate by Level: đường. IAP & Reward by Level: hai biểu đồ cột xếp chồng, chung trục X (Q-35) | chung | chung; dropdown phiên bản không có dữ liệu: "Phiên bản này chưa có dữ liệu level" | chung. Nếu thiếu event level (Q-30): "Chưa có dữ liệu level từ game" |
 | 7b. Detail Metrics by Level (F-11, F-12, F-13) | Thanh công cụ: "Tuỳ chọn cột", "Hiển thị 25 ▾" (10/25/50/100), "Xuất CSV". Bảng 16 cột chỉ số, cột Level dính bên trái, tiêu đề dính trên cùng. Phân trang "Prev · Page x / y · Next" | M-37 → M-56 | Bảng, heat map cho 6 cột theo F-12 | chung (10 dòng xám) | chung | chung |
 
 ### Chi tiết dùng chung cho mọi khối

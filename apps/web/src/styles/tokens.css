@@ -1,0 +1,71 @@
+/* Design tokens theo docs/05-design.md (bảng màu, chữ, khoảng cách). */
+:root {
+  color-scheme: light;
+  --bg-page: #f9f9f9;
+  --bg-card: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.1);
+  --primary: #1b64be;
+  --on-primary: #ffffff;
+  --link: #1b64be;
+  --focus: #1b64be;
+  --critical: #dc3c3d;
+  --skeleton: #ececec;
+
+  --heat-1-bg: #cce3fd;
+  --heat-2-bg: #9dc8f7;
+  --heat-3-bg: #84b9f3;
+  --heat-4-bg: #519ced;
+  --heat-ink: #191919;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-card: 8px;
+  --radius-ctl: 6px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-page: #0b0b0b;
+  --bg-card: #191919;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.1);
+  --primary: #338ced;
+  --on-primary: #0b0b0b;
+  --link: #338ced;
+  --focus: #338ced;
+  --skeleton: #262626;
+  --heat-1-bg: #0e3d7e;
+  --heat-2-bg: #0f4a96;
+  --heat-3-bg: #1757ac;
+  --heat-4-bg: #1b64be;
+  --heat-ink: #efefef;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg-page: #0b0b0b;
+    --bg-card: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --primary: #338ced;
+    --on-primary: #0b0b0b;
+    --link: #338ced;
+    --focus: #338ced;
+    --skeleton: #262626;
+    --heat-1-bg: #0e3d7e;
+    --heat-2-bg: #0f4a96;
+    --heat-3-bg: #1757ac;
+    --heat-4-bg: #1b64be;
+    --heat-ink: #efefef;
+  }
+}

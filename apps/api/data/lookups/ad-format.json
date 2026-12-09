@@ -1,0 +1,9 @@
+{
+  "_note": "BR-11: chuỗi ad_format do SDK gửi (đã đổi về chữ thường, bỏ khoảng trắng đầu/cuối) → rewarded | interstitial | banner. Giá trị không có ở đây được xếp vào other và ghi log cảnh báo.",
+  "rewarded": "rewarded",
+  "rewarded video": "rewarded",
+  "rewarded_video": "rewarded",
+  "rewardedvideo": "rewarded",
+  "interstitial": "interstitial",
+  "banner": "banner"
+}
