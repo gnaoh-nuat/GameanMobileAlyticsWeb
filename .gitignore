@@ -13,22 +13,13 @@ dist/
 coverage/
 *.tsbuildinfo
 
-# Playwright
-test-results/
-playwright-report/
-
 # Log
 *.log
 npm-debug.log*
 
-# Hệ điều hành / editor
+# Hệ điều hành / editor / AI tool cục bộ
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Cài đặt cục bộ của Claude Code
-.claude/settings.local.json
-
-# Dữ liệu giả xuất bằng npm run fake:export (sinh lại được từ seed)
-apps/api/fixtures/
+.claude/

@@ -10,11 +10,9 @@
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @trainaway/api\" \"npm run dev -w @trainaway/web\"",
     "build": "npm run build -w @trainaway/api && npm run build -w @trainaway/web",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "e2e": "playwright test"
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
     "concurrently": "^10.1.0",
     "typescript": "^5.9.3"
   }

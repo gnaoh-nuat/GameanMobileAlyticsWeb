@@ -22,7 +22,7 @@ Nguyên tắc chọn: **đơn giản, đồng bộ trực tiếp với MongoDB**
 | Biểu đồ | **Apache ECharts** | Hỗ trợ nhiều lưới xếp chồng chung trục X, điểm rỗng ruột cho ngày tạm tính, chuyển theme sáng/tối |
 | Bảng | **TanStack Table** | Hỗ trợ sắp xếp, ẩn cột và phân trang cho Detail Metrics by Level (F-11) |
 | Nguồn dữ liệu | **MongoDB (`mongodb` official Node.js driver)**, `MongoClient` singleton | Truy vấn trực tiếp `train_away.event` bằng aggregation pipeline sử dụng index, pool nhỏ (`maxPoolSize: 8`) |
-| Kiểm thử | Vitest (đơn vị, API), Playwright (E2E) | Xem `07-test-plan.md` |
+| Kiểm thử | Vitest (đơn vị, API) | Xem `07-test-plan.md` |
 
 ---
 
@@ -45,7 +45,7 @@ flowchart LR
 1. Backend giữ một `MongoClient` singleton ở cấp tiến trình (khởi tạo lazy khi có request đầu tiên, đóng sạch khi nhận `SIGINT`/`SIGTERM` hoặc `app.close()`).
 2. Mỗi endpoint truy vấn trực tiếp `train_away.event` bằng các aggregation pipeline lọc theo `mongo_date` (±1 ngày) + `created_at` (theo biên ngày UTC+7) để tận dụng index `idx_mongo_date_event_name`.
 3. `/api/meta` và metadata của các khối tự động đọc ngày mới nhất trong `train_away.event` để tính `today` (`latestDateVN + 1`) và `updatedAt` (timestamp `created_at` mới nhất). Khi DB có dữ liệu mới hoặc thay đổi, dashboard đồng bộ ngay lập tức mà không cần chạy job thủ công.
-4. Chế độ `DATA_SOURCE=mock` sử dụng dữ liệu giả (`fake` theo seed hoặc `samples/sample_fake_events.json`) cùng đúng hình dạng `train_away.event` để chạy unit test, API test và E2E offline ổn định.
+4. Chế độ `DATA_SOURCE=mock` sử dụng dữ liệu giả (`fake` theo seed hoặc `samples/sample_fake_events.json`) cùng đúng hình dạng `train_away.event` để chạy unit test và API test offline ổn định.
 
 ### API nội bộ
 

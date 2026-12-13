@@ -38,11 +38,11 @@ Backend kết nối trực tiếp tới **một nguồn dữ liệu duy nhất**
 
 | Biến môi trường | Dùng cho | Loại | Ai cấp | Quyền tối thiểu | Xoay khóa |
 |---|---|---|---|---|---|
-| `MONGODB_URI` (hỗ trợ dự phòng `MONGODB_RAW_URI`) | Chuỗi kết nối tới MongoDB cluster | **Bí mật** | Chủ hạ tầng / DBA | **Chỉ đọc** (`read`) trên DB `train_away` (chỉ cần `readWrite` nếu chạy script `mongo:import-events`) | Xoay mật khẩu user DB định kỳ 90 ngày |
+| `MONGODB_URI` (hỗ trợ dự phòng `MONGODB_RAW_URI`) | Chuỗi kết nối tới MongoDB cluster | **Bí mật** | Chủ hạ tầng / DBA | **Chỉ đọc** (`read`) trên DB `train_away` | Xoay mật khẩu user DB định kỳ 90 ngày |
 | `MONGODB_DB` (mặc định `train_away`, dự phòng `MONGODB_RAW_DB`) | Tên database chứa collection event | Cấu hình | Dev / DBA | — | — |
 | `MONGODB_COLLECTION` (mặc định `event`) | Tên collection lưu sự kiện | Cấu hình | Dev / DBA | — | — |
 | `MONGODB_MAX_POOL_SIZE` (mặc định `8`) | Giới hạn connection pool cho `MongoClient` | Cấu hình | Dev | — | — |
-| `DATA_SOURCE` (`live` \| `mock`) | Chọn đọc MongoDB thật hay dữ liệu giả cho test/E2E | Cấu hình | Dev | — | — |
+| `DATA_SOURCE` (`live` \| `mock`) | Chọn đọc MongoDB thật hay dữ liệu giả cho test | Cấu hình | Dev | — | — |
 
 Quy tắc chung:
 - Frontend không bao giờ kết nối thẳng MongoDB. Mọi truy vấn đi qua backend (`apps/api`).

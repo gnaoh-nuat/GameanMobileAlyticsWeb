@@ -8,9 +8,7 @@
     "start": "node dist/server.js",
     "build": "tsc --noEmit && node scripts/build.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "fake:export": "tsx scripts/export-fake-data.ts",
-    "mongo:import-events": "tsx scripts/import-events.ts"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@trainaway/contract": "*",

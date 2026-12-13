@@ -16,7 +16,7 @@ Mỗi test case trỏ tới chức năng `F-xx` (01), chỉ số `M-xx` (02), qu
 |---|---|---|---|
 | Đơn vị | Hàm tính chỉ số (02), quy tắc "—"/0 (R-01, R-02), định dạng, cắt ngày UTC+7 (BR-01), chuẩn hóa `ad_format` (BR-11), chuẩn hóa `level_id` (BR-13), tạo CSV (F-13) | Vitest | `samples/sample_fake_events.json` và dữ liệu nhỏ viết trong test |
 | API | Endpoint `/api/*` của `apps/api`: JSON đúng `contract`, `null` và `0`, mã lỗi, `404` cho các route ngoài phạm vi | Vitest + `fastify.inject` (`DATA_SOURCE=mock`) | `samples/sample_fake_events.json` và dữ liệu seed |
-| Giao diện (E2E) | 5 khối, 3 trạng thái, chọn ngày, bảng Detail Level 7 cột, xuất CSV, sáng/tối, bàn phím, responsive (`390px` → `1920px`) | Playwright (`DATA_SOURCE=mock`) | Dữ liệu giả sinh bằng seed |
+| Giao diện (Thủ công) | 5 khối, 3 trạng thái, chọn ngày, bảng Detail Level 7 cột, xuất CSV, sáng/tối, bàn phím, responsive (`390px` → `1920px`) | Kiểm thử trình duyệt (`DATA_SOURCE=mock` / `live`) | Dữ liệu giả sinh bằng seed & dữ liệu thật |
 | Đối chiếu dữ liệu thật | Gọi toàn bộ endpoint với `DATA_SOURCE=live` (khoảng `2026-10-21` → `2026-10-27`) và đối chiếu trực tiếp kết quả aggregation trên MongoDB `train_away.event` | Script kiểm chứng + MongoDB driver | `train_away.event` (dữ liệu thật) |
 
 ---
