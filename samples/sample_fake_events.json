@@ -1,0 +1,104 @@
+[
+  {
+    "event_name": "audience_infor",
+    "created_at": "2026-11-01T10:00:00+07:00",
+    "parameters": {
+      "action_name": "first_open",
+      "audience_id": "fake_user_0001",
+      "session_id": "sess_0001",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "audience_track",
+    "created_at": "2026-11-01T10:01:05+07:00",
+    "parameters": {
+      "action_name": "end",
+      "duration": 65,
+      "audience_id": "fake_user_0001",
+      "session_id": "sess_0001",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "level_track",
+    "created_at": "2026-11-01T10:00:10+07:00",
+    "parameters": {
+      "action_name": "start",
+      "action_type": "null",
+      "level_id": "0",
+      "audience_id": "fake_user_0001",
+      "session_id": "sess_0001",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "level_track",
+    "created_at": "2026-11-01T10:00:50+07:00",
+    "parameters": {
+      "action_name": "end",
+      "action_type": "win",
+      "level_id": "0",
+      "audience_id": "fake_user_0001",
+      "session_id": "sess_0001",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "ad_impression",
+    "created_at": "2026-11-01T10:00:55+07:00",
+    "parameters": {
+      "action_name": "impression",
+      "ad_format": "rewarded_video",
+      "value": 0.0125,
+      "audience_id": "fake_user_0001",
+      "session_id": "sess_0001",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "audience_infor",
+    "created_at": "2026-11-01T11:00:00+07:00",
+    "parameters": {
+      "action_name": "first_open",
+      "audience_id": "fake_user_0002",
+      "session_id": "sess_0002",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "level_track",
+    "created_at": "2026-11-01T11:00:20+07:00",
+    "parameters": {
+      "action_name": "start",
+      "action_type": "null",
+      "level_id": "0",
+      "audience_id": "fake_user_0002",
+      "session_id": "sess_0002",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "level_track",
+    "created_at": "2026-11-01T11:01:20+07:00",
+    "parameters": {
+      "action_name": "end",
+      "action_type": "lose",
+      "level_id": "0",
+      "audience_id": "fake_user_0002",
+      "session_id": "sess_0002",
+      "version": "1.0.0"
+    }
+  },
+  {
+    "event_name": "audience_track",
+    "created_at": "2026-11-04T09:00:00+07:00",
+    "parameters": {
+      "action_name": "end",
+      "duration": 40,
+      "audience_id": "fake_user_0001",
+      "session_id": "sess_0003",
+      "version": "1.0.0"
+    }
+  }
+]

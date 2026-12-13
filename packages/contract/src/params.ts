@@ -21,19 +21,6 @@ export function parseDateRange(q: Record<string, unknown>): ParseResult<DateRang
   return { ok: true, value: { from, to } };
 }
 
-const csvList = z
-  .string()
-  .optional()
-  .transform((s) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : []));
-
-/** Bộ lọc khối UA Cohort (F-05). `days` = số ngày lùi lại từ `to` (Q-22). */
-export const uaQuerySchema = z.object({
-  campaignIds: csvList.pipe(z.array(z.string().regex(/^\d{1,20}$/))),
-  countries: csvList.pipe(z.array(z.string().regex(/^[A-Z]{2}$/))),
-  days: z.coerce.number().int().min(1).max(MAX_RANGE_DAYS).default(7),
-});
-export type UaQuery = z.infer<typeof uaQuerySchema>;
-
 /** Bộ lọc khối Level (F-10, F-11). */
 export const levelQuerySchema = z.object({
   appVersion: z

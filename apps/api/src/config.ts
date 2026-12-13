@@ -4,18 +4,20 @@ import { todayVN } from './rules';
 export interface AppConfig {
   dataSource: 'mock' | 'live';
   mockDataset: 'fake' | 'samples';
-  /** "Hôm nay" theo UTC+7. Ở chế độ mock cố định bằng MOCK_TODAY (Q-40). */
+  /** "Hôm nay" theo UTC+7 ở chế độ mock (mặc định MOCK_TODAY). */
   today: () => string;
-  usdVndRate: number;
-  /** Giả lập lỗi: khóa là tên nguồn (bigquery, levelplay, googleads) hoặc tên endpoint (Q-40). */
+  /** Giả lập lỗi: khóa là 'mongodb' hoặc tên endpoint (acquisition, engagement, retention, ad, level, meta). */
   mockFail: Map<string, ErrorCode>;
   port: number;
+  mongoUri: string;
+  mongoDb: string;
+  mongoCollection: string;
+  mongoMaxPoolSize: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const dataSource = env.DATA_SOURCE === 'live' ? 'live' : 'mock';
   const mockToday = env.MOCK_TODAY && isIsoDate(env.MOCK_TODAY) ? env.MOCK_TODAY : '2026-11-08';
-  const rate = Number(env.USD_VND_RATE ?? '25000');
 
   const mockFail = new Map<string, ErrorCode>();
   if (dataSource === 'mock') {
@@ -25,12 +27,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     }
   }
 
+  const rawPool = Number(env.MONGODB_MAX_POOL_SIZE ?? '8');
+  const mongoMaxPoolSize = Number.isFinite(rawPool) && rawPool >= 1 ? Math.min(50, Math.floor(rawPool)) : 8;
+
   return {
     dataSource,
     mockDataset: env.MOCK_DATASET === 'samples' ? 'samples' : 'fake',
     today: dataSource === 'mock' ? () => mockToday : () => todayVN(),
-    usdVndRate: Number.isFinite(rate) && rate > 0 ? rate : 25000,
     mockFail,
     port: Number(env.PORT ?? '3001'),
+    mongoUri: (env.MONGODB_URI || env.MONGODB_RAW_URI || '').trim(),
+    mongoDb: (env.MONGODB_DB || env.MONGODB_RAW_DB || 'train_away').trim(),
+    mongoCollection: (env.MONGODB_COLLECTION || 'event').trim(),
+    mongoMaxPoolSize,
   };
 }

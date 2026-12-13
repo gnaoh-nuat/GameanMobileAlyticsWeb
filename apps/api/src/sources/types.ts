@@ -1,60 +1,47 @@
-// Ranh giới giữa nguồn dữ liệu (mock | live) và lớp chỉ số.
-// Adapter chỉ trả "số gốc", có hình dạng gần với các bảng trong `dashboard_agg` (06).
-// Mọi tỷ lệ, quy tắc "—" và tiền tệ tính trong src/metrics, dùng chung cho mọi nguồn.
+// Ranh giới giữa nguồn dữ liệu (mock | live MongoDB) và lớp chỉ số.
+// Adapter chỉ trả "số gốc"; mọi tỷ lệ và quy tắc "—" tính trong src/metrics, dùng chung cho mọi nguồn.
 
 import type { DateRange, ErrorCode, SourceName } from '@trainaway/contract';
 
-/** ~ dashboard_agg.daily_bq, một dòng mỗi ngày UTC+7. Chỉ trả ngày nguồn có dữ liệu. */
-export interface DailyBqRow {
+export interface SourceMetadata {
+  /** "Hôm nay" theo UTC+7; ở live = ngày sau ngày mới nhất trong MongoDB để mặc định hiển thị 7 ngày có dữ liệu. */
+  today: string;
+  /** Thời điểm cập nhật mới nhất theo UTC+7 (`YYYY-MM-DDTHH:mm:ss+07:00`). */
+  updatedAt: string;
+  appVersions: string[];
+}
+
+/** Một dòng theo ngày UTC+7 từ `train_away.event`. Chỉ trả ngày có ít nhất 1 event. */
+export interface DailyRow {
   date: string;
   activeUsers: number; // M-01
   newUsers: number; // M-05
-  uninstallUsers: number; // M-08
-  engagementMsec: number; // tổng engagement_time_msec (M-28)
-  sessions: number; // số phiên distinct (M-30)
-  sessionEngagementMsec: number; // tổng engagement_time_msec có ga_session_id (M-29)
+  engagementSec: number; // tổng duration (giây) từ audience_track(end) (M-28, M-29)
+  sessions: number; // số cặp distinct (audience_id, session_id) (M-30)
   impressions: number; // M-32
 }
 
-/** Các số đếm distinct trên cả khoảng, không cộng dồn được (06). */
+/** Các số đếm distinct trên cả khoảng, không cộng dồn được theo ngày. */
 export interface RangeDistinct {
   activeUsers: number; // M-04
   adUsers: number; // mẫu số M-35
   rewardedUsers: number; // tử số Opt-in trên thẻ KPI (M-34)
-  /** Có ít nhất 1 ngày trong khoảng có dữ liệu. */
   hasData: boolean;
 }
 
-/** ~ dashboard_agg.cohort_daily. Chỉ số mảng là n = 0..7. */
+/** Cohort theo ngày `first_open` UTC+7. Chỉ số mảng `returned` là n = 0..7. */
 export interface CohortRow {
   cohortDate: string;
-  cohortSize: number; // M-05 của cohort sau bộ lọc
-  returned: number[]; // user có user_engagement đúng ngày d+n (BR-03)
-  revenueUsd: number[]; // doanh thu QC + IAP lũy kế tới d+n (M-27)
-}
-
-/** Bộ lọc UA đã đổi sang cách ghi của Firebase (BR-08, BR-09). `null` = không lọc. */
-export interface FirebaseUaFilter {
-  campaignNames: string[] | null;
-  countryNames: string[] | null;
+  cohortSize: number; // M-05 của cohort
+  returned: number[]; // user quay lại vào đúng ngày d+n
 }
 
 export interface LevelBaseRow {
   level: number;
-  startUsers: number;
-  startCount: number;
-  winUsers: number;
-  winCount: number;
-  iapUsers: number;
-  iapCount: number;
-  rewardedUsers: number;
-  rewardedCount: number;
-  interUsers: number;
-  interCount: number;
-  adImpressions: number;
-  adRevenueUsd: number;
-  reviveUsers: number;
-  reviveCount: number;
+  startUsers: number; // M-37
+  startCount: number; // tổng lượt start/retry (tử số M-42, mẫu số M-44)
+  winUsers: number; // M-39
+  winCount: number; // tổng lượt win (tử số M-44)
 }
 
 export interface LevelBase {
@@ -63,54 +50,14 @@ export interface LevelBase {
   levels: LevelBaseRow[];
 }
 
-/** ~ dashboard_agg.daily_lp, một dòng mỗi ngày UTC (BR-02). */
-export interface LpDailyRow {
-  date: string;
-  revenue: number;
-  impressions: number;
-  clicks: number;
-  sessions: number;
-  engagedSessions: number;
-  activeUsers: number;
-}
-
-/** ~ dashboard_agg.daily_ua sau khi cộng theo bộ lọc. Có dòng cho mọi ngày nguồn có dữ liệu (0 nếu không chi). */
-export interface UaDailyRow {
-  date: string;
-  costMicros: number;
-  conversions: number;
-  conversionsValue: number;
-}
-
-export interface AdsFilter {
-  campaignIds: string[] | null;
-  countryCriterionIds: number[] | null;
-}
-
-export interface FirebaseSource {
-  dailyBase(r: DateRange): Promise<DailyBqRow[]>;
+export interface AnalyticsSource {
+  metadata(): Promise<SourceMetadata>;
+  dailyBase(r: DateRange): Promise<DailyRow[]>;
   rangeDistinct(r: DateRange): Promise<RangeDistinct>;
-  cohortDaily(r: DateRange, f: FirebaseUaFilter): Promise<CohortRow[]>;
-  /** Cohort `first_open` trong khoảng; event tính tới hết `r.to` (Q-40). */
+  cohortDaily(r: DateRange): Promise<CohortRow[]>;
+  /** Cohort `first_open` trong khoảng; event level tính tới hết `r.to` (Q-40). */
   levelStats(r: DateRange, appVersion?: string): Promise<LevelBase>;
-  appVersions(): Promise<string[]>;
-}
-
-export interface LevelPlaySource {
-  daily(r: DateRange): Promise<LpDailyRow[]>;
-}
-
-export interface GoogleAdsSource {
-  daily(r: DateRange, f: AdsFilter): Promise<UaDailyRow[]>;
-  filters(): Promise<{ campaigns: { id: string; name: string }[]; countryCriterionIds: number[] }>;
-  /** `customer_currency_code` (BR-07). */
-  currency(): Promise<string>;
-}
-
-export interface DataSources {
-  firebase: FirebaseSource;
-  levelplay: LevelPlaySource;
-  googleads: GoogleAdsSource;
+  close?(): Promise<void>;
 }
 
 /** Lỗi nguồn đã quy về 4 loại (06). Chi tiết kỹ thuật chỉ ghi log ở server. */

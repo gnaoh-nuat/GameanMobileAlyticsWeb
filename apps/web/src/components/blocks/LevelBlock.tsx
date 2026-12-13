@@ -1,4 +1,4 @@
-// Khối 7: Level Analysis Overview (F-10) và Detail Metrics by Level (F-11, F-12, F-13).
+// Khối 5: Level Analysis Overview (F-10) và Detail Metrics by Level (F-11, F-12, F-13).
 // Một dropdown phiên bản app chung cho cả khối (Q-40). Bảng Detail dùng chung dữ liệu với Overview, phân trang ở trình duyệt.
 
 import type { LevelOverviewResponse, LevelRow } from '@trainaway/contract';
@@ -21,16 +21,6 @@ const COLS: Col<LevelRow>[] = [
   { id: 'playPerUser', header: 'Play/User', metric: 'M-42', fmt: 'dec2', value: (r) => r.playPerUser },
   { id: 'dropStartToWin', header: 'Drop From Start To Win', metric: 'M-43', fmt: 'pct', heat: true, value: (r) => r.dropStartToWin },
   { id: 'winRate', header: 'Win Rate', metric: 'M-44', fmt: 'pct', heat: true, value: (r) => r.winRate },
-  { id: 'pRate', header: 'P-rate', metric: 'M-45', fmt: 'pct', value: (r) => r.pRate },
-  { id: 'rewardUserRate', header: '%User Ad Reward', metric: 'M-46', fmt: 'pct', heat: true, value: (r) => r.rewardUserRate },
-  { id: 'rewardPerUser', header: 'Ads Reward/User', metric: 'M-47', fmt: 'dec2', value: (r) => r.rewardPerUser },
-  { id: 'interUserRate', header: '%User Ad Inter', metric: 'M-48', fmt: 'pct', heat: true, value: (r) => r.interUserRate },
-  { id: 'interPerUser', header: 'Ads Inter/User', metric: 'M-49', fmt: 'dec2', heat: true, value: (r) => r.interPerUser },
-  { id: 'adRevenue', header: 'Doanh thu QC', metric: 'M-50', fmt: 'usd', value: (r) => r.adRevenue },
-  { id: 'ecpm', header: 'eCPM', metric: 'M-51', fmt: 'usd', value: (r) => r.ecpm },
-  { id: 'revenuePerUser', header: 'Doanh thu/User', metric: 'M-52', fmt: 'usd', value: (r) => r.revenuePerUser },
-  { id: 'reviveUserRate', header: '%User Revive', metric: 'M-53', fmt: 'pct', value: (r) => r.reviveUserRate },
-  { id: 'avgRevive', header: 'Avg Revive', metric: 'M-54', fmt: 'dec2', value: (r) => r.avgRevive },
 ];
 
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -179,28 +169,6 @@ function Overview({ d, range, appVersion }: { d: LevelOverviewResponse; range: B
           />
         </div>
       </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        <h3 className="chart-title">
-          IAP & Reward by Level <Info metric="M-55" /> <Info metric="M-56" />
-        </h3>
-        <Chart
-          x={x}
-          panels={[
-            {
-              series: [{ id: 'iap', name: 'Total IAP', type: 'bar', color: 'purple', values: d.levels.map((l) => l.totalIap) }],
-              fmt: formatInt,
-            },
-            {
-              series: [
-                { id: 'reward', name: 'Total Reward', type: 'bar', color: 'blue', values: d.levels.map((l) => l.totalReward) },
-              ],
-              fmt: formatInt,
-            },
-          ]}
-          height={320}
-          label="IAP và Reward theo level"
-        />
-      </div>
       <Detail levels={d.levels} range={range} />
     </>
   );
@@ -212,8 +180,8 @@ export function LevelBlock({ range, appVersions }: BlockProps & { appVersions: s
   return (
     <Block
       id="level"
-      title="7. Level Analysis"
-      info="Người chơi mở game lần đầu trong khoảng ngày đã đi tới level nào, thắng/thua và xem quảng cáo ra sao ở từng level"
+      title="5. Level Analysis"
+      info="Người chơi mở game lần đầu trong khoảng ngày đã đi tới level nào và tỷ lệ thắng/rời ở từng level"
       right={
         <label className="field">
           <span className="muted small">Phiên bản</span>
@@ -227,7 +195,7 @@ export function LevelBlock({ range, appVersions }: BlockProps & { appVersions: s
     >
       <Load
         state={state}
-        source="bigquery"
+        source="mongodb"
         onRetry={reload}
         skeleton={
           <>

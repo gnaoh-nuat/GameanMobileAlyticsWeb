@@ -1,28 +1,31 @@
-// Firebase/BigQuery giả: tính "số gốc" từ danh sách event trong bộ nhớ, theo đúng ánh xạ ở 04.
-// Adapter live sẽ tính cùng các số này bằng SQL trên events_* hoặc đọc dashboard_agg.
+// Nguồn dữ liệu giả cho chế độ mock: đọc các event trong bộ nhớ theo đúng quy tắc của nguồn MongoDB thật.
 
 import { addDays, eachDay, type DateRange } from '@trainaway/contract';
-import { normalizeAdFormat, type AdFormat } from '../../rules';
-import { EVENTS } from '../event-names';
-import type { CohortRow, DailyBqRow, FirebaseSource, FirebaseUaFilter, LevelBase, LevelBaseRow, RangeDistinct } from '../types';
+import { isoVNFromDate, normalizeAdFormat, normalizeLevelId, type AdFormat } from '../../rules';
+import { ACTIONS, EVENTS } from '../event-names';
+import type {
+  AnalyticsSource,
+  CohortRow,
+  DailyRow,
+  LevelBase,
+  LevelBaseRow,
+  RangeDistinct,
+  SourceMetadata,
+} from '../types';
 import type { RawEvent } from './dataset';
-
-interface UserInfo {
-  firstOpenDay: string;
-  version: string;
-  country: string | null;
-  trafficSource: string | null;
-}
 
 const MAX_N = 7;
 
-export function createMockFirebase(events: RawEvent[], warn: (msg: string) => void = console.warn): FirebaseSource {
+export function createMockSource(
+  events: RawEvent[],
+  todayFn: () => string,
+  warn: (msg: string) => void = console.warn,
+): AnalyticsSource {
   const byDay = new Map<string, RawEvent[]>();
   const byUser = new Map<string, RawEvent[]>();
-  const users = new Map<string, UserInfo>();
+  const firstOpenDayByUser = new Map<string, { day: string; version: string }>();
   const cohortByDay = new Map<string, string[]>();
   const activeDays = new Map<string, Set<string>>();
-  const revenueByUserDay = new Map<string, Map<string, number>>();
   const formatCache = new Map<string | null, AdFormat>();
 
   const adFormat = (e: RawEvent): AdFormat => {
@@ -37,54 +40,62 @@ export function createMockFirebase(events: RawEvent[], warn: (msg: string) => vo
   for (const e of events) {
     push(byDay, e.day, e);
     push(byUser, e.user, e);
-    if (e.name === EVENTS.firstOpen && !users.has(e.user)) {
-      users.set(e.user, { firstOpenDay: e.day, version: e.version, country: e.country, trafficSource: e.trafficSource });
-      push(cohortByDay, e.day, e.user);
-    }
-    if (e.name === EVENTS.userEngagement) {
-      const s = activeDays.get(e.user) ?? new Set<string>();
-      s.add(e.day);
-      activeDays.set(e.user, s);
-    }
-    if ((e.name === EVENTS.adImpression || e.name === EVENTS.inAppPurchase) && e.valueUsd != null) {
-      const m = revenueByUserDay.get(e.user) ?? new Map<string, number>();
-      m.set(e.day, (m.get(e.day) ?? 0) + e.valueUsd);
-      revenueByUserDay.set(e.user, m);
+    const days = activeDays.get(e.user) ?? new Set<string>();
+    days.add(e.day);
+    activeDays.set(e.user, days);
+
+    if (e.name === EVENTS.audienceInfor && e.actionName === ACTIONS.firstOpen) {
+      const prev = firstOpenDayByUser.get(e.user);
+      if (!prev || e.day < prev.day) {
+        firstOpenDayByUser.set(e.user, { day: e.day, version: e.version });
+      }
     }
   }
 
+  for (const [user, info] of firstOpenDayByUser) {
+    push(cohortByDay, info.day, user);
+  }
+
   return {
-    async dailyBase(r: DateRange): Promise<DailyBqRow[]> {
-      const rows: DailyBqRow[] = [];
+    async metadata(): Promise<SourceMetadata> {
+      const today = todayFn();
+      const maxTs = events.reduce((m, e) => Math.max(m, e.tsMs), 0);
+      const updatedAt = maxTs > 0 ? `${today}T09:05:00+07:00` : isoVNFromDate(new Date());
+      const appVersions = [...new Set(events.map((e) => e.version).filter(Boolean))].sort();
+      return { today, updatedAt, appVersions };
+    },
+
+    async dailyBase(r: DateRange): Promise<DailyRow[]> {
+      const rows: DailyRow[] = [];
       for (const date of eachDay(r.from, r.to)) {
         const list = byDay.get(date);
-        if (!list) continue; // ngày không có bảng => "—" (R-02)
+        if (!list) continue;
         const active = new Set<string>();
         const fresh = new Set<string>();
-        const removed = new Set<string>();
         const sessions = new Set<string>();
-        let engagementMsec = 0;
-        let sessionEngagementMsec = 0;
+        let engagementSec = 0;
         let impressions = 0;
         for (const e of list) {
-          if (e.name === EVENTS.userEngagement) active.add(e.user);
-          else if (e.name === EVENTS.firstOpen) fresh.add(e.user);
-          else if (e.name === EVENTS.appRemove) removed.add(e.user);
-          else if (e.name === EVENTS.sessionStart && e.sessionId) sessions.add(`${e.user}|${e.sessionId}`);
-          else if (e.name === EVENTS.adImpression) impressions++;
-          if (e.engMsec != null) {
-            engagementMsec += e.engMsec;
-            if (e.sessionId) sessionEngagementMsec += e.engMsec;
+          if (e.user) active.add(e.user);
+          if (
+            e.name === EVENTS.audienceInfor &&
+            e.actionName === ACTIONS.firstOpen &&
+            firstOpenDayByUser.get(e.user)?.day === date
+          ) {
+            fresh.add(e.user);
           }
+          if (e.user && e.sessionId) sessions.add(`${e.user}|${e.sessionId}`);
+          if (e.name === EVENTS.audienceTrack && e.actionName === ACTIONS.end && e.durationSec != null && e.durationSec > 0) {
+            engagementSec += e.durationSec;
+          }
+          if (e.name === EVENTS.adImpression) impressions++;
         }
         rows.push({
           date,
           activeUsers: active.size,
           newUsers: fresh.size,
-          uninstallUsers: removed.size,
-          engagementMsec,
+          engagementSec,
           sessions: sessions.size,
-          sessionEngagementMsec,
           impressions,
         });
       }
@@ -101,8 +112,8 @@ export function createMockFirebase(events: RawEvent[], warn: (msg: string) => vo
         if (!list) continue;
         hasData = true;
         for (const e of list) {
-          if (e.name === EVENTS.userEngagement) active.add(e.user);
-          else if (e.name === EVENTS.adImpression) {
+          if (e.user) active.add(e.user);
+          if (e.name === EVENTS.adImpression) {
             ad.add(e.user);
             if (adFormat(e) === 'rewarded') rewarded.add(e.user);
           }
@@ -111,83 +122,54 @@ export function createMockFirebase(events: RawEvent[], warn: (msg: string) => vo
       return { activeUsers: active.size, adUsers: ad.size, rewardedUsers: rewarded.size, hasData };
     },
 
-    async cohortDaily(r: DateRange, f: FirebaseUaFilter): Promise<CohortRow[]> {
+    async cohortDaily(r: DateRange): Promise<CohortRow[]> {
       const rows: CohortRow[] = [];
       for (const date of eachDay(r.from, r.to)) {
-        if (!byDay.has(date)) continue;
-        const cohort = (cohortByDay.get(date) ?? []).filter((u) => {
-          const info = users.get(u)!;
-          if (f.campaignNames && !(info.trafficSource && f.campaignNames.includes(info.trafficSource))) return false;
-          if (f.countryNames && !(info.country && f.countryNames.includes(info.country))) return false;
-          return true;
-        });
+        const cohort = cohortByDay.get(date) ?? [];
+        if (!byDay.has(date) && cohort.length === 0) continue;
         const returned = Array<number>(MAX_N + 1).fill(0);
-        const revenueUsd = Array<number>(MAX_N + 1).fill(0);
         for (const u of cohort) {
           const days = activeDays.get(u);
-          const rev = revenueByUserDay.get(u);
-          let cum = 0;
           for (let n = 0; n <= MAX_N; n++) {
-            const d = addDays(date, n);
-            if (days?.has(d)) returned[n]!++;
-            cum += rev?.get(d) ?? 0;
-            revenueUsd[n]! += cum;
+            if (days?.has(addDays(date, n))) returned[n]!++;
           }
         }
-        rows.push({ cohortDate: date, cohortSize: cohort.length, returned, revenueUsd });
+        rows.push({ cohortDate: date, cohortSize: cohort.length, returned });
       }
       return rows;
     },
 
     async levelStats(r: DateRange, appVersion?: string): Promise<LevelBase> {
-      const acc = new Map<number, Acc>();
+      const acc = new Map<number, { start: Set<string>; startCount: number; win: Set<string>; winCount: number }>();
       let firstOpenUsers = 0;
       let hasData = false;
+
       for (const date of eachDay(r.from, r.to)) {
         if (byDay.has(date)) hasData = true;
         for (const u of cohortByDay.get(date) ?? []) {
-          if (appVersion && users.get(u)!.version !== appVersion) continue;
+          if (appVersion && firstOpenDayByUser.get(u)!.version !== appVersion) continue;
           firstOpenUsers++;
           for (const e of byUser.get(u) ?? []) {
-            if (e.day > r.to || e.level == null) continue; // tính tới hết ngày kết thúc (Q-40)
+            if (e.day < r.from || e.day > r.to || e.name !== EVENTS.levelTrack) continue;
             if (appVersion && e.version !== appVersion) continue;
-            const a = getAcc(acc, e.level);
-            switch (e.name) {
-              case EVENTS.levelStart:
-                a.start.add(u);
-                a.startCount++;
-                break;
-              case EVENTS.levelEnd:
-                if (e.success === 1) {
-                  a.win.add(u);
-                  a.winCount++;
-                }
-                break;
-              case EVENTS.inAppPurchase:
-                a.iap.add(u);
-                a.iapCount++;
-                break;
-              case EVENTS.levelRevive:
-                a.revive.add(u);
-                a.reviveCount++;
-                break;
-              case EVENTS.adImpression: {
-                a.adImpressions++;
-                a.adRevenueUsd += e.valueUsd ?? 0;
-                const fmt = adFormat(e);
-                if (fmt === 'rewarded') {
-                  a.rewarded.add(u);
-                  a.rewardedCount++;
-                } else if (fmt === 'interstitial') {
-                  a.inter.add(u);
-                  a.interCount++;
-                }
-                break;
-              }
+            const level = normalizeLevelId(e.levelId);
+            if (level == null) continue;
+            let a = acc.get(level);
+            if (!a) {
+              a = { start: new Set(), startCount: 0, win: new Set(), winCount: 0 };
+              acc.set(level, a);
+            }
+            if (e.actionName === ACTIONS.start || e.actionName === ACTIONS.retry) {
+              a.start.add(u);
+              a.startCount++;
+            } else if (e.actionName === ACTIONS.end && e.actionType === ACTIONS.win) {
+              a.win.add(u);
+              a.winCount++;
             }
           }
         }
       }
+
       const levels: LevelBaseRow[] = [...acc.entries()]
         .sort(([a], [b]) => a - b)
         .map(([level, a]) => ({
@@ -196,65 +178,10 @@ export function createMockFirebase(events: RawEvent[], warn: (msg: string) => vo
           startCount: a.startCount,
           winUsers: a.win.size,
           winCount: a.winCount,
-          iapUsers: a.iap.size,
-          iapCount: a.iapCount,
-          rewardedUsers: a.rewarded.size,
-          rewardedCount: a.rewardedCount,
-          interUsers: a.inter.size,
-          interCount: a.interCount,
-          adImpressions: a.adImpressions,
-          adRevenueUsd: a.adRevenueUsd,
-          reviveUsers: a.revive.size,
-          reviveCount: a.reviveCount,
         }));
       return { firstOpenUsers, hasData, levels };
     },
-
-    async appVersions(): Promise<string[]> {
-      return [...new Set(events.map((e) => e.version))].sort();
-    },
   };
-}
-
-interface Acc {
-  start: Set<string>;
-  startCount: number;
-  win: Set<string>;
-  winCount: number;
-  iap: Set<string>;
-  iapCount: number;
-  rewarded: Set<string>;
-  rewardedCount: number;
-  inter: Set<string>;
-  interCount: number;
-  adImpressions: number;
-  adRevenueUsd: number;
-  revive: Set<string>;
-  reviveCount: number;
-}
-
-function getAcc(m: Map<number, Acc>, level: number): Acc {
-  let a = m.get(level);
-  if (!a) {
-    a = {
-      start: new Set(),
-      startCount: 0,
-      win: new Set(),
-      winCount: 0,
-      iap: new Set(),
-      iapCount: 0,
-      rewarded: new Set(),
-      rewardedCount: 0,
-      inter: new Set(),
-      interCount: 0,
-      adImpressions: 0,
-      adRevenueUsd: 0,
-      revive: new Set(),
-      reviveCount: 0,
-    };
-    m.set(level, a);
-  }
-  return a;
 }
 
 function push<K, V>(m: Map<K, V[]>, k: K, v: V) {

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayCount, eachDay, isIsoDate, parseDateRange, uaQuerySchema } from '../src';
+import * as contract from '../src';
+import {
+  addDays,
+  dayCount,
+  eachDay,
+  ERROR_CODES,
+  isIsoDate,
+  levelQuerySchema,
+  parseDateRange,
+  SOURCE_LABELS,
+} from '../src';
 
 describe('dates', () => {
   it('cộng ngày qua cuối tháng, không phụ thuộc múi giờ', () => {
@@ -34,15 +44,24 @@ describe('parseDateRange (TC-22, phần đơn vị)', () => {
   });
 });
 
-describe('uaQuerySchema', () => {
-  it('mặc định 7 ngày, tách danh sách', () => {
-    expect(uaQuerySchema.parse({ campaignIds: '1,2', countries: 'VN' })).toEqual({
-      campaignIds: ['1', '2'],
-      countries: ['VN'],
-      days: 7,
+describe('levelQuerySchema', () => {
+  it('chấp nhận appVersion hợp lệ và phân trang', () => {
+    expect(levelQuerySchema.parse({ appVersion: '1.9.0', page: '2', pageSize: '25' })).toEqual({
+      appVersion: '1.9.0',
+      page: 2,
+      pageSize: 25,
     });
   });
-  it('chặn chuỗi lạ trong campaignIds (TC-63)', () => {
-    expect(uaQuerySchema.safeParse({ campaignIds: "' OR 1=1 --" }).success).toBe(false);
+  it('chặn appVersion có ký tự lạ', () => {
+    expect(levelQuerySchema.safeParse({ appVersion: "1.0; DROP" }).success).toBe(false);
+  });
+});
+
+describe('contract alignment (MongoDB 5-block pruning)', () => {
+  it('SourceName chỉ còn mongodb và ERROR_CODES khớp spec', () => {
+    expect(Object.keys(SOURCE_LABELS)).toEqual(['mongodb']);
+    expect(SOURCE_LABELS.mongodb).toBe('MongoDB');
+    expect(ERROR_CODES).toEqual(['quota', 'network', 'config', 'unknown']);
+    expect('uaQuerySchema' in contract).toBe(false);
   });
 });

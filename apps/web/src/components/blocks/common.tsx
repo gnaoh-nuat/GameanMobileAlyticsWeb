@@ -1,4 +1,4 @@
-import type { BaseResponse, Num, Series, SourceName } from '@trainaway/contract';
+import type { Num, Series, SourceName } from '@trainaway/contract';
 import type { ReactNode } from 'react';
 import type { ApiState } from '../../api';
 import type { Range } from '../../hooks';
@@ -18,12 +18,6 @@ export function valuesFor(series: Series[], id: string, dates: string[]): Num[] 
   return dates.map((d) => m.get(d) ?? null);
 }
 
-export const hasSeries = (series: Series[], id: string) => series.some((s) => s.id === id);
-
-/** LevelPlay là nguồn phụ: lỗi thì ẩn đường đối chiếu và ghi chú ở chú giải (05, khối 1 và 6). */
-export const lpNote = (res: BaseResponse) =>
-  res.sources.levelplay?.startsWith('error') ? 'LevelPlay: không tải được' : undefined;
-
 /** Hiển thị skeleton khi đang tải, banner khi lỗi, nội dung khi có dữ liệu. */
 export function Load<T>({
   state,
@@ -41,12 +35,4 @@ export function Load<T>({
   if (state.status === 'error') return <ErrorBanner error={state.error} fallback={source} onRetry={onRetry} />;
   if (state.status === 'loading' || !state.data) return <>{skeleton}</>;
   return <>{children(state.data)}</>;
-}
-
-export function ChartSkeleton({ h }: { h: number }) {
-  return <Skeleton h={h} />;
-}
-
-export function SourceLine({ text }: { text: string }) {
-  return <div className="kpi-note">Nguồn: {text}</div>;
 }

@@ -2,7 +2,7 @@
 export const ERROR_CODES = ['quota', 'network', 'config', 'unknown'] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-export type SourceName = 'bigquery' | 'levelplay' | 'googleads';
+export type SourceName = 'mongodb';
 export type SourceStatus = 'ok' | `error:${ErrorCode}`;
 export type Sources = Partial<Record<SourceName, SourceStatus>>;
 
@@ -29,7 +29,5 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
 };
 
 export const SOURCE_LABELS: Record<SourceName, string> = {
-  bigquery: 'BigQuery',
-  levelplay: 'LevelPlay',
-  googleads: 'Google Ads',
+  mongodb: 'MongoDB',
 };

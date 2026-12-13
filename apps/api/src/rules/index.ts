@@ -1,19 +1,27 @@
 import { addDays } from '@trainaway/contract';
 import adFormatTable from '../../data/lookups/ad-format.json' with { type: 'json' };
-import countryTable from '../../data/lookups/country-name-to-iso.json' with { type: 'json' };
-import geoTable from '../../data/lookups/geo-target-to-iso.json' with { type: 'json' };
 
 // ---- BR-01: ngày theo UTC+7 ----
 const VN_OFFSET_MS = 7 * 3_600_000;
 
-/** Ngày UTC+7 của một `event_timestamp` (micro giây, UTC). Không dùng `event_date`. */
+/** Ngày UTC+7 của một `event_timestamp` (micro giây, UTC). */
 export function dateVN(tsMicros: number): string {
   return new Date(Math.floor(tsMicros / 1000) + VN_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** Ngày UTC+7 (`YYYY-MM-DD`) từ Date UTC. */
+export function dateVNFromDate(d: Date): string {
+  return new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** Thời điểm ISO kèm offset `+07:00` từ Date UTC. */
+export function isoVNFromDate(d: Date): string {
+  return `${new Date(d.getTime() + VN_OFFSET_MS).toISOString().slice(0, 19)}+07:00`;
+}
+
 /** Ngày hôm nay theo UTC+7. */
 export function todayVN(now: Date = new Date()): string {
-  return new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+  return dateVNFromDate(now);
 }
 
 // ---- BR-04: 3 ngày gần nhất là "tạm tính" ----
@@ -37,28 +45,26 @@ export function normalizeAdFormat(raw: string | null | undefined, warn: (msg: st
   return 'other';
 }
 
-// ---- BR-08: quy quốc gia về ISO alpha-2 ----
-const countryNames = countryTable as Record<string, string>;
-const geoTargets = geoTable as Record<string, string>;
+// ---- BR-13: chuẩn hóa level_id trong MongoDB `level_track` ----
+const NUMERIC_LEVEL = /^\d+$/;
+const PREFIXED_LEVEL = /^lv_0*(\d+)$/i;
 
-export function countryNameToIso(name: string | null | undefined): string | null {
-  if (!name || name === '_note') return null;
-  return countryNames[name] ?? null;
-}
-
-export function isoToCountryNames(iso: string): string[] {
-  return Object.entries(countryNames)
-    .filter(([k, v]) => k !== '_note' && v === iso)
-    .map(([k]) => k);
-}
-
-export function geoTargetToIso(id: number | null | undefined): string | null {
-  if (id == null) return null;
-  return geoTargets[String(id)] ?? null;
-}
-
-export function isoToGeoTargets(iso: string): number[] {
-  return Object.entries(geoTargets)
-    .filter(([k, v]) => k !== '_note' && v === iso)
-    .map(([k]) => Number(k));
+/**
+ * Chuẩn hóa `parameters.level_id` về số thứ tự level bắt đầu từ 1:
+ * - Chuỗi số (`"0"`, `"1"`, ... trên v1.8.0/v1.9.0 đang đánh chỉ số từ 0) -> `n + 1`
+ * - Chuỗi cũ (`"Lv_0001"`, ...) -> `n`
+ * - Giá trị rỗng hoặc không hợp lệ -> `null`
+ */
+export function normalizeLevelId(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0) return raw + 1;
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  if (!s) return null;
+  if (NUMERIC_LEVEL.test(s)) return Number(s) + 1;
+  const match = PREFIXED_LEVEL.exec(s);
+  if (match) {
+    const lv = Number(match[1]);
+    return Number.isFinite(lv) && lv >= 1 ? lv : null;
+  }
+  return null;
 }

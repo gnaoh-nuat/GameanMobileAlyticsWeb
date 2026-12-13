@@ -39,54 +39,9 @@ export interface MetaResponse {
 
 // ---- /api/acquisition (F-01) ----
 export interface AcquisitionResponse extends BaseResponse {
-  kpi: { active: DailyTotal; newUsers: DailyTotal; uninstall: DailyTotal };
-  /** active_bq, active_lp (chỉ khi LevelPlay ok), new_users, uninstall */
+  kpi: { active: DailyTotal; newUsers: DailyTotal };
+  /** active_users, new_users */
   series: Series[];
-}
-
-// ---- /api/levelplay (F-02, ngày UTC) ----
-export interface LevelPlayRow {
-  date: string;
-  revenue: Num;
-  impressions: Num;
-  ecpm: Num;
-  clicks: Num;
-  ctr: Num;
-  sessions: Num;
-  engagedSessions: Num;
-  impPerSession: Num;
-  impPerEngagedSession: Num;
-  revenuePerActiveUser: Num;
-  sessionsPerActiveUser: Num;
-  impPerActiveUser: Num;
-  activeUsers: Num;
-}
-export interface LevelPlayResponse extends BaseResponse {
-  rows: LevelPlayRow[];
-  total: LevelPlayRow;
-}
-
-// ---- /api/ua-filters, /api/ua-cohort (F-04, F-05) ----
-export interface UaFiltersResponse {
-  campaigns: { id: string; name: string }[];
-  countries: string[];
-}
-export interface RoasCell {
-  roas: Num;
-  retention: Num;
-}
-export interface UaRow {
-  date: string;
-  spent: Num;
-  installs: Num;
-  cpi: Num;
-  googleAdsRoas: Num;
-  /** D0 … D7 */
-  d: RoasCell[];
-}
-export interface UaCohortResponse extends BaseResponse {
-  currency: 'VND';
-  rows: UaRow[];
 }
 
 // ---- /api/engagement (F-06) ----
@@ -106,7 +61,7 @@ export interface RetentionResponse extends BaseResponse {
 // ---- /api/ad (F-09) ----
 export interface AdResponse extends BaseResponse {
   kpi: { impressions: Num; optIn: Num; impPerDau: Num; frequency: Num };
-  /** impressions_bq, impressions_lp (chỉ khi LevelPlay ok), imp_per_dau */
+  /** impressions, imp_per_dau */
   series: Series[];
 }
 
@@ -120,18 +75,6 @@ export interface LevelRow {
   playPerUser: Num; // M-42
   dropStartToWin: Num; // M-43
   winRate: Num; // M-44
-  pRate: Num; // M-45
-  rewardUserRate: Num; // M-46
-  rewardPerUser: Num; // M-47
-  interUserRate: Num; // M-48
-  interPerUser: Num; // M-49
-  adRevenue: Num; // M-50 (USD)
-  ecpm: Num; // M-51 (USD)
-  revenuePerUser: Num; // M-52 (USD)
-  reviveUserRate: Num; // M-53
-  avgRevive: Num; // M-54
-  totalIap: number; // M-55
-  totalReward: number; // M-56
 }
 export interface LevelOverviewResponse extends BaseResponse {
   hasLevelData: boolean;

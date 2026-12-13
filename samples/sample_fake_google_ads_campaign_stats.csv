@@ -1,6 +1,0 @@
-segments_date,campaign_id,campaign_name,customer_currency_code,metrics_cost_micros,metrics_conversions,metrics_conversions_value
-2026-11-01,90000000001,FAKE_TrainAway_VN_UAC,VND,300000000000,120.0,0.0
-2026-11-02,90000000001,FAKE_TrainAway_VN_UAC,VND,250000000000,100.0,0.0
-2026-11-03,90000000001,FAKE_TrainAway_VN_UAC,VND,180000000000,0.0,0.0
-2026-11-01,90000000002,FAKE_TrainAway_TH_UAC,VND,0,0.0,0.0
-2026-11-02,90000000002,FAKE_TrainAway_TH_UAC,VND,120000000000,40.0,0.0
