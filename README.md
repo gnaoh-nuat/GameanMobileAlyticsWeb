@@ -1,7 +1,18 @@
 # TrainAway Analytics Dashboard
 
-Dashboard nội bộ cho game TrainAway, đọc trực tiếp dữ liệu sự kiện từ MongoDB (`train_away.event`).
-Tài liệu dự án nằm trong [`docs/`](docs/); bắt đầu từ [`docs/01-scope-prd.md`](docs/01-scope-prd.md) và [`docs/06-architecture.md`](docs/06-architecture.md).
+Dashboard nội bộ cho game **TrainAway**, đọc trực tiếp dữ liệu sự kiện từ MongoDB (`train_away.event`).
+
+## Tài liệu dự án
+
+Xem bản tóm tắt điều hành và mục lục đầy đủ tại [`docs/README.md`](docs/README.md):
+
+- [`docs/01-scope-prd.md`](docs/01-scope-prd.md) — Phạm vi, mục tiêu & yêu cầu sản phẩm (PRD)
+- [`docs/02-metrics.md`](docs/02-metrics.md) — Định nghĩa & công thức 23 chỉ số
+- [`docs/03-data-sources.md`](docs/03-data-sources.md) — Nguồn dữ liệu MongoDB & cấu hình kết nối
+- [`docs/04-data-dictionary.md`](docs/04-data-dictionary.md) — Schema sự kiện & quy tắc nghiệp vụ
+- [`docs/05-design.md`](docs/05-design.md) — Thiết kế giao diện & Design System
+- [`docs/06-architecture.md`](docs/06-architecture.md) — Kiến trúc hệ thống, API & bảo mật
+- [`docs/07-test-plan.md`](docs/07-test-plan.md) — Kế hoạch kiểm thử & kết quả đối chiếu dữ liệu thật
 
 ## Chạy trên máy
 

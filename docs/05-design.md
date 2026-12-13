@@ -1,19 +1,17 @@
 ---
 title: Design — Wireframe, Mockup, Design System — TrainAway Analytics Dashboard
 status: approved
-owner: Chủ dự án (Q-15)
 updated: 2026-12-13
-depends_on: [01-scope-prd.md, 02-metrics.md, 04-data-dictionary.md, open-questions.md]
 ---
 
 # Design
 
-Tài liệu này mô tả giao diện. Tên và công thức chỉ số nằm ở [02-metrics.md](02-metrics.md), chức năng và tiêu chí chấp nhận nằm ở [01-scope-prd.md](01-scope-prd.md). File này chỉ trỏ tới mã `F-xx` và `M-xx`.
+Tài liệu này mô tả giao diện người dùng. Tên và công thức chỉ số nằm ở [02-metrics.md](02-metrics.md), chức năng và tiêu chí chấp nhận nằm ở [01-scope-prd.md](01-scope-prd.md). File này chỉ trỏ tới mã `F-xx` và `M-xx`.
 
-**Quyết định của người dùng (07/12/2026):**
-- **D-01:** có cả giao diện sáng và tối, kèm nút chuyển.
-- **D-02:** một trang dài, có menu bên trái để nhảy tới từng khối.
-- **D-03:** hỗ trợ responsive đa màn hình (mobile, tablet, desktop chuẩn và màn hình rộng `>= 1440px`).
+**Nguyên tắc thiết kế:**
+- **D-01:** hỗ trợ đầy đủ cả giao diện sáng và tối, kèm nút chuyển trực tiếp trên thanh tiêu đề.
+- **D-02:** bố cục một trang dài liền mạch, có menu bên trái để nhảy nhanh tới từng khối.
+- **D-03:** thiết kế responsive đa màn hình (mobile, tablet, desktop chuẩn và màn hình rộng `>= 1440px`).
 
 ---
 
@@ -57,16 +55,16 @@ Quy tắc chung:
 Ba trạng thái chung (áp cho mọi khối):
 - **Đang tải:** khung xám (skeleton) đúng kích thước nội dung thật để trang không bị nhảy.
 - **Rỗng:** khoảng ngày không có dữ liệu thì mọi số KPI là `—` (R-01, R-02). Vùng biểu đồ giữ trục X với đủ ngày, ở giữa ghi "Không có dữ liệu trong khoảng ngày này".
-- **Lỗi:** banner trong khối, có biểu tượng ⚠ màu critical, nội dung `"Không tải được dữ liệu từ MongoDB. <lý do ngắn>"` và nút **Thử lại**. Lỗi của một khối không làm hỏng khối khác.
+- **Lỗi:** banner trong khối, có biểu tượng ⚠ màu đỏ cảnh báo, nội dung `"Không tải được dữ liệu từ MongoDB. <lý do ngắn>"` và nút **Thử lại**. Lỗi của một khối không làm hỏng khối khác.
 
 | Khối | Nội dung | Chỉ số | Loại biểu đồ | Đang tải | Rỗng | Lỗi |
 |---|---|---|---|---|---|---|
-| 1. Acquisition (F-01) | 2 thẻ bằng nhau. Mỗi thẻ có tiêu đề + `(i)`, 2 số (Daily / Total), dòng `Nguồn: MongoDB`, biểu đồ cao 160px | M-01, M-03, M-04, M-05, M-06, M-07 | Đường theo ngày: Active Users (xanh dương) và New Users (xanh lá) | chung (2 thẻ) | chung | chung |
+| 1. Acquisition (F-01) | 2 thẻ bằng nhau. Mỗi thẻ có tiêu đề + `(i)`, 2 số (Daily / Total), dòng `Nguồn: MongoDB`, biểu đồ cao 160px | M-01, M-03, M-04, M-05, M-06, M-07 | Đường theo ngày: Active Users (đất nung / terracotta) và New Users (xanh lá) | chung (2 thẻ) | chung | chung |
 | 2. Engagement (F-06) | 3 ô KPI. Bên dưới là 2 biểu đồ cạnh nhau, mỗi biểu đồ cao 240px | M-28, M-29, M-30 | Trái: 2 đường Engagement time và Session time (trục `MM:SS`). Phải: 1 đường Sessions / Active User | chung | chung | chung |
 | 3. Retention (F-07) | 3 ô KPI (D1, D3, D7). Biểu đồ cao 240px | M-31 | 3 đường D1/D3/D7 theo ngày cohort, có chú giải và nhãn ở cuối mỗi đường. Cohort chưa đủ n ngày thì dừng đường | chung | chung | chung |
-| 4. Monetization – Ad (F-09) | 4 ô KPI. Biểu đồ cao 280px | M-32 → M-35 | Hai biểu đồ xếp chồng, chung trục X (Q-35): trên là cột Impressions, dưới là đường Impressions / DAU | chung | chung | chung |
+| 4. Monetization – Ad (F-09) | 4 ô KPI. Biểu đồ cao 280px | M-32 → M-35 | Hai biểu đồ xếp chồng, chung trục X: trên là cột Impressions, dưới là đường Impressions / DAU | chung | chung | chung |
 | 5a. Level Overview (F-10) | 3 thẻ số (First Open Users, User Start Level 1, Drop Before Level 1 dạng `số (%)`), 2 biểu đồ. Dropdown phiên bản app chung cho cả khối | M-36 → M-44 | Trái: Retain User by Level (cột theo level). Phải: Win Rate by Level (đường) | chung | chung; phiên bản không có dữ liệu: "Phiên bản này chưa có dữ liệu level" | chung |
-| 5b. Detail Metrics by Level (F-11, F-12, F-13) | Thanh công cụ: "Tuỳ chọn cột", "Hiển thị 25 ▾" (10/25/50/100), "Xuất CSV". Bảng 7 cột, cột Level dính bên trái, tiêu đề dính trên cùng. Phân trang "Prev · Page x / y · Next" | `Level` + M-37, M-40 → M-44 | Bảng, heat map một tông xanh dương cho 3 cột: Users Start Level, Drop From Start To Win, Win Rate (F-12) | chung | chung | chung |
+| 5b. Detail Metrics by Level (F-11, F-12, F-13) | Thanh công cụ: "Tuỳ chọn cột", "Hiển thị 25 ▾" (10/25/50/100), "Xuất CSV". Bảng 7 cột, cột Level dính bên trái, tiêu đề dính trên cùng. Phân trang "Prev · Page x / y · Next" | `Level` + M-37, M-40 → M-44 | Bảng, heat map tông ấm cát → đất nung cho 3 cột: Users Start Level, Drop From Start To Win, Win Rate (F-12) | chung | chung | chung |
 
 ---
 
@@ -94,11 +92,3 @@ Ba trạng thái chung (áp cho mọi khối):
 - **Màn hình rộng (`>= 1440px`)** & **Desktop (`1024px–1439px`)**: header dính 64px + sidebar trái (`220px` ở `>= 1280px`, `56px` ở `1024–1279px`) + vùng `.content` fluid.
 - **Tablet (`768px–1023px`)**: menu chuyển thành thanh ngang dính trên cùng; `.cols-4` co về 2 cột, `.cols-2` giữ 2 cột.
 - **Mobile (`< 768px`)**: lưới co về 1 cột; bảng cuộn ngang nội bộ trong `.table-scroll`; không cuộn ngang toàn trang (`scrollWidth <= clientWidth`).
-
----
-
-## Tiêu chí hoàn thành
-
-- [x] Có wireframe tổng thể, thứ tự 5 khối và kích thước tương đối khớp code.
-- [x] Mọi khối có đủ 3 trạng thái: đang tải, rỗng, lỗi.
-- [x] Bảng màu, heat map và responsive đầy đủ cho sáng/tối.

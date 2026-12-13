@@ -1,9 +1,7 @@
 ---
 title: Architecture — Tech Stack, Data Flow, Security — TrainAway Analytics Dashboard
 status: approved
-owner: Chủ dự án (Q-15)
 updated: 2026-12-13
-depends_on: [03-data-sources.md, 04-data-dictionary.md, 05-design.md, open-questions.md]
 ---
 
 # Architecture
@@ -89,11 +87,3 @@ Dạng phản hồi chung:
 - **Secret chỉ ở backend:** `MONGODB_URI` nằm trong `apps/api/.env.local` (được `.gitignore`) hoặc biến môi trường / Secret Manager khi triển khai; không đưa vào `apps/web` hay biến `VITE_*`.
 - **Chống injection:** tham số `from`/`to` kiểm tra định dạng ISO `YYYY-MM-DD` và giới hạn ≤ 366 ngày; `appVersion` kiểm tra qua `levelQuerySchema` (`zod`).
 - **Header bảo mật:** mọi response gắn `X-Content-Type-Options: nosniff` và `Cache-Control: no-store`.
-
----
-
-## Tiêu chí hoàn thành
-
-- [x] Tech Stack và sơ đồ luồng dữ liệu phản ánh đúng kiến trúc hiện tại (MongoDB trực tiếp → Fastify → React).
-- [x] Toàn bộ 8 endpoint trong `apps/api` khớp bảng API nội bộ và `packages/contract`.
-- [x] Không có đường nào để secret tới frontend.

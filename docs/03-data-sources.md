@@ -1,16 +1,12 @@
 ---
 title: Data Sources + API — TrainAway Analytics Dashboard
 status: approved
-owner: Chủ dự án (Q-15)
 updated: 2026-12-13
-depends_on: [01-scope-prd.md, 02-metrics.md, open-questions.md]
 ---
 
 # Data Sources + API
 
-> **Trạng thái chung: đã chạy thử & kiểm chứng.** Backend kết nối trực tiếp tới MongoDB (`train_away.event`) bằng driver `mongodb` chính thức.
-
-Dashboard sử dụng **một nguồn dữ liệu duy nhất**:
+Backend kết nối trực tiếp tới **một nguồn dữ liệu duy nhất** là MongoDB (`train_away.event`) bằng driver `mongodb` chính thức:
 
 | Nguồn | Vai trò (`SourceName`) | Dùng cho khối | Cách lấy |
 |---|---|---|---|
@@ -33,13 +29,6 @@ Dashboard sử dụng **một nguồn dữ liệu duy nhất**:
   - `uniq_event_id`: `{ event_id: 1 }` (`unique: true`)
 - **Múi giờ:** `created_at` lưu dạng ISODate (UTC). Mọi phép cắt ngày đều chuyển sang `Asia/Ho_Chi_Minh` (`+07:00`). Để tận dụng index `idx_mongo_date_event_name`, truy vấn lọc đồng thời `mongo_date` (nới rộng ±1 ngày) và `created_at` theo biên ngày `+07:00`.
 - **Đồng bộ theo thời gian thực với DB:** vì `apps/api` truy vấn trực tiếp `train_away.event` (không qua bảng ETL trung gian), mọi bản ghi mới được ghi vào MongoDB sẽ phản ánh ngay trên dashboard, với `today = addDays(latestDateVN, 1)` (ví dụ dữ liệu mới nhất ngày `2026-10-27` UTC+7 → `today = "2026-10-28"`), `updatedAt`, `appVersions` và số liệu 5 khối.
-- **Trạng thái kiểm chứng:** đã chạy thử trên cluster thật.
-
----
-
-## Nguồn ngoài chưa tích hợp (Ngoài phạm vi)
-
-- **Các API quảng cáo và chi phí bên ngoài (mediation reporting, UA ad spend):** chưa có dữ liệu trong MongoDB và chưa nối API ngoài, nằm ngoài phạm vi hiện tại (`01-scope-prd.md`).
 
 ---
 
@@ -58,14 +47,3 @@ Dashboard sử dụng **một nguồn dữ liệu duy nhất**:
 Quy tắc chung:
 - Frontend không bao giờ kết nối thẳng MongoDB. Mọi truy vấn đi qua backend (`apps/api`).
 - Log và phản hồi HTTP lỗi không in chuỗi kết nối hay thông tin kỹ thuật nội bộ.
-
----
-
-## Câu hỏi mở
-
-Xem [open-questions.md](open-questions.md). Không còn câu hỏi mở chặn triển khai cho nguồn MongoDB.
-
-## Tiêu chí hoàn thành
-
-- [x] Nguồn MongoDB có đầy đủ loại, schema/index, múi giờ và trạng thái kiểm chứng "đã chạy thử".
-- [x] Credentials chỉ ghi tên biến môi trường. Không có giá trị bí mật trong file.

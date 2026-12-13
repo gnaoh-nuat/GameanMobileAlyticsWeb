@@ -1,14 +1,12 @@
 ---
 title: Data Dictionary + Business Rules — TrainAway Analytics Dashboard
 status: approved
-owner: Chủ dự án (Q-15)
 updated: 2026-12-13
-depends_on: [02-metrics.md, 03-data-sources.md, open-questions.md]
 ---
 
 # Data Dictionary + Business Rules
 
-> **Trạng thái: đã kiểm chứng trên dữ liệu thật** (`train_away.event`, `116,580` bản ghi từ `20/10/2026` đến `27/10/2026`). Dữ liệu mẫu giả dùng cho unit/E2E test nằm ở [`../samples/sample_fake_events.json`](../samples/sample_fake_events.json).
+Schema dưới đây đã được kiểm chứng trực tiếp trên collection thật `train_away.event` (`116,580` bản ghi từ `20/10/2026` đến `27/10/2026`). Dữ liệu mẫu giả dùng cho unit/E2E test nằm ở [`../samples/sample_fake_events.json`](../samples/sample_fake_events.json).
 
 Công thức chỉ số chỉ nằm trong [02-metrics.md](02-metrics.md). File này ghi schema thật của `train_away.event`, ánh xạ chỉ số và các Business Rules.
 
@@ -42,12 +40,10 @@ Công thức chỉ số chỉ nằm trong [02-metrics.md](02-metrics.md). File n
 | `ad_impression` | — | `audience_id`, `ad_format` | Impressions, Opt-in, Frequency Show | `756` (`492` inter, `264` rewarded_video) |
 | `level_track` | `action_name` ∈ `['start', 'retry', 'end']` | `audience_id`, `level_id`, `action_name`, `action_type`, `version` | Level Analysis (Start, Win, Play/User, Retain, Win Rate) | `55,490` (tổng `level_track`) |
 
-Ghi chú dữ liệu không có trong `train_away.event`:
-- Không có event gỡ ứng dụng (`0` bản ghi).
-- Không có event mua hàng trong app (`0` bản ghi).
-- Không có event hồi sinh (`0` bản ghi).
-- Toàn bộ `756` event `ad_impression` đều có `level_id` rỗng nên không phân bổ quảng cáo về từng level.
-- Thông tin vị trí địa lý mới xuất hiện ở `3` bản ghi `audience_infor`; `49,022 / 116,580` bản ghi có `attribution.status: "not_found"`.
+**Đặc điểm hiện trạng dữ liệu trên `train_away.event`:**
+- Chưa có các loại sự kiện gỡ ứng dụng, mua hàng trong app (IAP) và hồi sinh (`0` bản ghi).
+- Toàn bộ `756` event `ad_impression` đều có `level_id` rỗng.
+- Thông tin địa lý mới xuất hiện ở `3` bản ghi `audience_infor`; `49,022 / 116,580` bản ghi có `attribution.status: "not_found"`.
 
 ---
 
@@ -85,7 +81,7 @@ Ký hiệu: `E` là các document trong `train_away.event` khớp khoảng ngày
 
 Quy tắc hiển thị R-01 → R-03 nằm ở [02-metrics.md](02-metrics.md#quy-ước).
 
-- **BR-01. Cắt ngày theo UTC+7 (Q-11).** Ngày của mỗi event được tính từ `created_at` với múi giờ `+07:00`. Khi truy vấn MongoDB, bộ lọc luôn kèm `mongo_date` nới rộng ±1 ngày để dùng index `idx_mongo_date_event_name` mà không bỏ sót event lệch múi giờ UTC vs UTC+7.
+- **BR-01. Cắt ngày theo UTC+7.** Ngày của mỗi event được tính từ `created_at` với múi giờ `+07:00`. Khi truy vấn MongoDB, bộ lọc luôn kèm `mongo_date` nới rộng ±1 ngày để dùng index `idx_mongo_date_event_name` mà không bỏ sót event lệch múi giờ UTC vs UTC+7.
 - **BR-03. Retention và cohort.**
   - Do dữ liệu thực tế có `17` user phát sinh nhiều hơn 1 event `first_open` (`14` user rải qua nhiều ngày), mỗi `audience_id` được gán vào cohort ngày `first_open` **sớm nhất** của họ.
   - User "quay lại vào ngày thứ n" nếu có ít nhất 1 event trong `train_away.event` vào đúng ngày `d + n` UTC+7.
@@ -97,12 +93,3 @@ Quy tắc hiển thị R-01 → R-03 nằm ở [02-metrics.md](02-metrics.md#quy
   - Trên các phiên bản `1.6.0`, `1.8.0`, `1.9.0`, `parameters.level_id` đánh số từ `"0"` (`"0"` là Level 1, `"1"` là Level 2, ...). Trên phiên bản cũ (`0.1.0`, `1.1.0`), `level_id` có dạng `"Lv_0001"`, `"Lv_0002"`, ...
   - Hàm `normalizeLevelId`: chuỗi số nguyên `n >= 0` → `n + 1`; chuỗi `Lv_000n` → `n`; giá trị rỗng hoặc không khớp → bỏ qua.
   - Một lượt chơi (`play`) gồm cả `action_name = 'start'` và `action_name = 'retry'` (trong dữ liệu thật, bấm chơi lại gửi `retry` thay vì `start`).
-
----
-
-## Tiêu chí hoàn thành
-
-- [x] Có schema thật của `train_away.event`.
-- [x] Mọi chỉ số trong `02-metrics.md` đều có dòng ánh xạ tương ứng.
-- [x] Business Rules phản ánh đúng dữ liệu thật trong MongoDB.
-- [x] Có mẫu dữ liệu giả khớp cấu trúc MongoDB tại `samples/sample_fake_events.json`.

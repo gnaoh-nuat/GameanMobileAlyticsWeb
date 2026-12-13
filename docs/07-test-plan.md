@@ -1,9 +1,7 @@
 ---
-title: Test Plan + Test Cases + QA Checklist — TrainAway Analytics Dashboard
+title: Test Plan + Test Cases + QA Results — TrainAway Analytics Dashboard
 status: approved
-owner: Chủ dự án (Q-15)
 updated: 2026-12-13
-depends_on: [01-scope-prd.md, 02-metrics.md, 04-data-dictionary.md, 05-design.md, 06-architecture.md]
 ---
 
 # Test Plan
@@ -50,9 +48,13 @@ Mỗi test case trỏ tới chức năng `F-xx` (01), chỉ số `M-xx` (02), qu
 
 ---
 
-## QA Checklist (Kiểm chứng dữ liệu thật MongoDB `train_away.event`)
+## Kết quả kiểm thử & Đối chiếu dữ liệu thật
 
-- [x] `npm run typecheck`, `npm test`, `npm run build` đạt trên tất cả workspace.
-- [x] Kiểm chứng live (`DATA_SOURCE=live`, `2026-10-21` → `2026-10-27`): số từ API khớp **0% sai lệch** với truy vấn trực tiếp trên `train_away.event` (`total actives = 791`, `total new users = 781`, `impressions = 756`, `firstOpenUsers = 781`, `startLevel1 = 774`, Level 1 `winUsers = 709`).
-- [x] Các route không thuộc 8 endpoint chính thức của API đều trả `404`.
-- [x] Không lộ secret (`MONGODB_URI`) trong mã nguồn, bundle hay tài liệu.
+Toàn bộ bộ kiểm thử tự động và đối chiếu dữ liệu thực tế trên `train_away.event` (giai đoạn `21/10/2026 – 27/10/2026`) đều đạt yêu cầu:
+
+| Hạng mục kiểm chứng | Kết quả | Chi tiết |
+|---|---|---|
+| Typecheck, Unit/API Test & Build | **Đạt** | `npm run typecheck`, `npm test`, `npm run build` vượt qua trên toàn bộ workspace (`contract`, `api`, `web`) |
+| Đối chiếu dữ liệu thật (`DATA_SOURCE=live`) | **0% sai lệch** | Số liệu từ API khớp tuyệt đối với truy vấn trực tiếp trên MongoDB: Total Active Users = `791`, Total New Users = `781`, Ad Impressions = `756`, First Open Users = `781`, Users Start Level 1 = `774`, Users Win Level 1 = `709` |
+| Kiểm soát phạm vi API | **Đạt** | Chỉ phục vụ 8 endpoint chính thức; các route ngoài phạm vi đều trả HTTP `404` |
+| Bảo mật thông tin kết nối | **Đạt** | Không lộ `MONGODB_URI` hay stack trace trong mã nguồn, bundle frontend, phản hồi HTTP hay tài liệu |
