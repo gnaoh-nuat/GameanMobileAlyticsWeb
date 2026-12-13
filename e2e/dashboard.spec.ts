@@ -12,10 +12,8 @@ async function choose(page: Page, trigger: Locator, option: string) {
 async function openReady(page: Page, url = '/') {
   await page.goto(url);
   await expect(levelTable(page).locator('tbody tr').first()).toBeVisible();
-  await expect(block(page, 'ua-cohort').locator('.skeleton')).toHaveCount(0);
+  await expect(block(page, 'ad').locator('.skeleton')).toHaveCount(0);
 }
-
-const num = (s: string) => Number(s.replace(/[^\d.-]/g, ''));
 
 test('TC-19, TC-26: khoảng ngày mặc định và mốc tạm tính', async ({ page, request }) => {
   await openReady(page);
@@ -34,16 +32,40 @@ test('TC-18: không ô nào hiển thị NaN, Infinity, null, undefined hay ô t
   expect(empty).toBe(0);
 });
 
-test('TC-37: khối Acquisition căn thẳng hàng 3 biểu đồ và chú giải', async ({ page }) => {
+test('TC-pruned: đúng 5 khối MongoDB, không còn UI LevelPlay/UA/Uninstall/pRate/AdRevenue', async ({ page }) => {
+  await openReady(page);
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
+    'Acquisition',
+    'Engagement',
+    'Retention',
+    'Ad',
+    'Level',
+  ]);
+  await expect(page.locator('main > section.block h2')).toHaveText([
+    '1. Acquisition',
+    '2. Engagement',
+    '3. Retention',
+    '4. Monetization – Ad',
+    '5. Level Analysis',
+  ]);
+  await expect(block(page, 'level').locator('.chart-wrap')).toHaveCount(2);
+  await expect(block(page, 'level').locator('.chart-title')).toHaveText([
+    'Retain User by Level',
+    'Win Rate by Level',
+    'Detail Metrics by Level',
+  ]);
+  const fullText = await page.locator('body').innerText();
+  expect(fullText).not.toMatch(/LevelPlay|UA Cohort|Uninstall|ROAS|CPI|pRate|Ad Revenue|eCPM|Total IAP|Revive/i);
+});
+
+test('TC-37: khối Acquisition căn thẳng hàng 2 thẻ và chú giải MongoDB', async ({ page }) => {
   await openReady(page);
   const acq = block(page, 'acquisition');
-  await expect(acq.locator('.chart-legend').nth(0)).toContainText('Active Users (BigQuery)');
-  await expect(acq.locator('.chart-legend').nth(0)).toContainText('Active Users (LevelPlay Unity)');
-  await expect(acq.locator('.chart-legend').nth(1)).toContainText('New Users (BigQuery)');
-  await expect(acq.locator('.chart-legend').nth(2)).toContainText('Uninstall Users (BigQuery)');
+  await expect(acq.locator('.acq-card')).toHaveCount(2);
+  await expect(acq.locator('.chart-legend').nth(0)).toContainText('Active Users (MongoDB)');
+  await expect(acq.locator('.chart-legend').nth(1)).toContainText('New Users (MongoDB)');
   await expect(acq.getByText('Daily actives')).toBeVisible();
-  await expect(acq.getByText('Total uninstalls')).toBeVisible();
-  await expect(acq.getByRole('button', { name: 'Xem bảng' })).toHaveCount(0);
+  await expect(acq.getByText('Total new users')).toBeVisible();
   const geom = await acq.evaluate((el) => {
     const wraps = [...el.querySelectorAll('.chart-wrap')].map((w) => w.getBoundingClientRect());
     return {
@@ -52,7 +74,7 @@ test('TC-37: khối Acquisition căn thẳng hàng 3 biểu đồ và chú giả
       chartHeights: wraps.map((r) => r.height),
     };
   });
-  expect(geom.chartTops).toHaveLength(3);
+  expect(geom.chartTops).toHaveLength(2);
   expect(Math.max(...geom.chartTops) - Math.min(...geom.chartTops)).toBeLessThanOrEqual(1);
   expect(Math.max(...geom.chartBottoms) - Math.min(...geom.chartBottoms)).toBeLessThanOrEqual(1);
   expect(Math.max(...geom.chartHeights) - Math.min(...geom.chartHeights)).toBeLessThanOrEqual(1);
@@ -62,8 +84,7 @@ test('TC-20: đổi sang 14 ngày qua thì URL và các khối cập nhật', as
   await openReady(page);
   await choose(page, page.getByRole('combobox').first(), '14 ngày qua');
   await expect(page).toHaveURL(/from=2026-10-25&to=2026-11-07/);
-  await expect(block(page, 'levelplay').getByText('14 / 14 dòng')).toBeVisible();
-  await expect(block(page, 'ua-cohort').locator('tbody tr')).toHaveCount(7);
+  await expect(block(page, 'level').getByText(/^Page 1 \/ \d+$/)).toBeVisible();
 });
 
 test('TC-20b: DatePicker tùy biến chọn khoảng ngày và điều hướng bàn phím', async ({ page }) => {
@@ -82,15 +103,12 @@ test('TC-20b: DatePicker tùy biến chọn khoảng ngày và điều hướng 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Tháng 11, 2026')).toBeVisible();
-  // Ngày sau max (07/11) phải bị khóa.
   await expect(dialog.getByRole('button', { name: '08/11/2026' })).toBeDisabled();
-  // Di chuyển bằng phím mũi tên sang phải từ 01/11 -> 02/11 rồi nhấn Enter để chọn.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
   await expect(fromBtn).toHaveText('02/11/2026');
 
-  // Mở lại lịch bằng bàn phím và đóng bằng Escape.
   await fromBtn.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -98,7 +116,6 @@ test('TC-20b: DatePicker tùy biến chọn khoảng ngày và điều hướng 
 
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page).toHaveURL(/from=2026-11-02&to=2026-11-07/);
-  await expect(block(page, 'levelplay').getByText('6 / 6 dòng')).toBeVisible();
 });
 
 test('TC-21: khoảng ngày chưa có dữ liệu', async ({ page }) => {
@@ -109,116 +126,17 @@ test('TC-21: khoảng ngày chưa có dữ liệu', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('TC-25, TC-38, TC-39: bảng LevelPlay', async ({ page }) => {
+test('TC-52: xuất CSV bảng Detail Metrics by Level', async ({ page }) => {
   await openReady(page);
-  const lp = block(page, 'levelplay');
-  await expect(lp.getByText('Ngày theo UTC')).toBeVisible();
-  await expect(lp.getByText('7 / 7 dòng')).toBeVisible();
-  const headers = await lp.locator('table.data thead th').allInnerTexts();
-  expect(headers.map((h) => h.replace(/\s+/g, ' ').trim())).toEqual([
-    'Ngày',
-    'Revenue',
-    'Impressions',
-    'eCPM',
-    'Clicks',
-    'CTR',
-    'Sessions',
-    'Engaged Sessions',
-    'Imp / Session',
-    'Imp / Engaged Session',
-    'Revenue / Active User',
-    'Sessions / Active User',
-    'Imp / Active User',
-    'Active Users',
-  ].map((h, i) => (i === 0 ? `${h} ▲` : h)));
-  const revenue = lp.locator('tbody tr:not(.total) td:nth-child(2)');
-  const cells = await revenue.evaluateAll((tds) => tds.map((td) => ({ text: td.textContent ?? '', cls: td.className })));
-  const vals = cells.map((c) => num(c.text));
-  expect(cells[vals.indexOf(Math.max(...vals))]!.cls).toContain('heat-4');
-  expect(cells[vals.indexOf(Math.min(...vals))]!.cls).toContain('heat-1');
-});
-
-test('TC-40: tìm và sắp xếp bảng LevelPlay', async ({ page }) => {
-  await openReady(page);
-  const lp = block(page, 'levelplay');
-  await lp.getByRole('searchbox').fill('02/11');
-  await expect(lp.getByText('1 / 7 dòng')).toBeVisible();
-  await expect(lp.locator('tbody tr:not(.total) td').first()).toHaveText('02/11/2026');
-  await lp.getByRole('searchbox').fill('');
-  await choose(page, lp.getByLabel('Sắp xếp theo'), 'Revenue');
-  await lp.getByRole('button', { name: 'Giảm dần' }).click();
-  const values = (await lp.locator('tbody tr:not(.total) td:nth-child(2)').allInnerTexts()).map(num);
-  expect(values).toEqual([...values].sort((a, b) => b - a));
-});
-
-test('TC-23, TC-41: bộ lọc UA và số ngày N', async ({ page }) => {
-  await openReady(page);
-  const ua = block(page, 'ua-cohort');
-  const rows = ua.locator('tbody tr');
-  await expect(rows).toHaveCount(7);
-  await expect(rows.first().locator('td').first()).toHaveText('01/11/2026');
-  await expect(rows.last().locator('td').first()).toHaveText('07/11/2026');
-
-  await choose(page, ua.getByLabel('Chiến dịch'), 'FAKE_TrainAway_VN_UAC (90000000001)');
-  await ua.getByLabel('Số ngày').fill('3');
-  const req = page.waitForRequest((r) => r.url().includes('/api/ua-cohort') && r.url().includes('campaignIds=90000000001'));
-  await ua.getByRole('button', { name: 'Lấy dữ liệu' }).click();
-  expect(new URL((await req).url()).searchParams.get('days')).toBe('3');
-  await expect(rows).toHaveCount(3);
-  await expect(rows.first().locator('td').first()).toHaveText('05/11/2026');
-});
-
-test('TC-43: bộ lọc UA không có kết quả', async ({ page }) => {
-  // Dữ liệu giả có chi phí ở mọi tổ hợp campaign × quốc gia, nên giả lập phản hồi toàn số 0 cho bộ lọc.
-  await page.route('**/api/ua-cohort?*campaignIds=*', async (r) => {
-    const res = await r.fetch();
-    const body = await res.json();
-    body.rows = body.rows.map((x: object) => ({ ...x, spent: 0, installs: 0 }));
-    await r.fulfill({ response: res, json: body });
-  });
-  await openReady(page);
-  const ua = block(page, 'ua-cohort');
-  await choose(page, ua.getByLabel('Chiến dịch'), 'FAKE_TrainAway_TH_UAC (90000000002)');
-  await choose(page, ua.getByLabel('Quốc gia'), 'VN');
-  await ua.getByRole('button', { name: 'Lấy dữ liệu' }).click();
-  await expect(ua.getByText('Không có dữ liệu cho bộ lọc này')).toBeVisible();
-  await ua.getByRole('button', { name: 'Xóa bộ lọc' }).click();
-  await expect(ua.locator('tbody tr')).toHaveCount(7);
-});
-
-test('TC-52: xuất CSV bảng UA', async ({ page }) => {
-  await openReady(page);
-  const ua = block(page, 'ua-cohort');
-  const [download] = await Promise.all([page.waitForEvent('download'), ua.getByRole('button', { name: 'Xuất CSV' }).click()]);
-  expect(download.suggestedFilename()).toBe('ua-cohort_01-11-2026_07-11-2026.csv');
+  const level = block(page, 'level');
+  const [download] = await Promise.all([page.waitForEvent('download'), level.getByRole('button', { name: 'Xuất CSV' }).click()]);
+  expect(download.suggestedFilename()).toBe('level-detail_01-11-2026_07-11-2026.csv');
   const buf = await (await download.createReadStream()).toArray();
   const text = Buffer.concat(buf).toString('utf8');
   expect(text.charCodeAt(0)).toBe(0xfeff);
   const lines = text.trim().split('\r\n');
-  expect(lines).toHaveLength(8);
-  expect(lines[0]).toContain('Spent (VND)');
-  expect(lines[0]).toContain('ROAS_D0 (%),Retention_D0 (%)');
-  // Số thô: mỗi ô (trừ cột ngày) rỗng hoặc là số, không có "đ", "%", "—" hay dấu phân cách hàng nghìn.
-  for (const cell of lines[1]!.split(',').slice(1)) expect(cell).toMatch(/^(-?\d+(\.\d+)?)?$/);
-});
-
-test('TC-29: LevelPlay hết quota', async ({ page }) => {
-  await page.route('**/api/levelplay?*', (r) => r.fulfill({ status: 503, json: { error: 'quota', source: 'levelplay' } }));
-  await page.route('**/api/acquisition?*', async (r) => {
-    const res = await r.fetch();
-    const body = await res.json();
-    body.series = body.series.filter((s: { id: string }) => s.id !== 'active_lp');
-    body.sources.levelplay = 'error:quota';
-    await r.fulfill({ response: res, json: body });
-  });
-  await page.goto('/');
-  const lp = block(page, 'levelplay');
-  await expect(lp.getByRole('alert')).toContainText('Không tải được dữ liệu từ LevelPlay. Hết hạn mức gọi API');
-  await expect(block(page, 'acquisition').getByText('LevelPlay: không tải được')).toBeVisible();
-  await expect(block(page, 'acquisition').getByRole('alert')).toHaveCount(0);
-  await page.unroute('**/api/levelplay?*');
-  await lp.getByRole('button', { name: 'Thử lại' }).click();
-  await expect(lp.getByText('7 / 7 dòng')).toBeVisible();
+  expect(lines[0]).toBe('Level,Users Start Level,Retain Level (%),%Delta (%),Play/User,Drop From Start To Win (%),Win Rate (%)');
+  for (const cell of lines[1]!.split(',')) expect(cell).toMatch(/^(-?\d+(\.\d+)?)?$/);
 });
 
 test('TC-30: Retention mất kết nối rồi thử lại', async ({ page }) => {
@@ -262,10 +180,21 @@ test('TC-48, TC-49: phiên bản app và thiếu dữ liệu level', async ({ pa
   await expect(level.getByRole('alert')).toHaveCount(0);
 });
 
-test('TC-50, TC-51: bảng Detail phân trang, ẩn cột, sắp xếp, heat map', async ({ page }) => {
+test('TC-50, TC-51: bảng Detail 7 cột, phân trang, ẩn cột, sắp xếp, heat map', async ({ page }) => {
   await openReady(page, '/?from=2026-09-10&to=2026-11-07');
   const level = block(page, 'level');
   const table = levelTable(page);
+  const headers = await table.locator('thead th').allInnerTexts();
+  expect(headers.map((h) => h.replace(/\s+/g, ' ').trim())).toEqual([
+    'Level ▲',
+    'Users Start Level',
+    'Retain Level',
+    '%Delta',
+    'Play/User',
+    'Drop From Start To Win',
+    'Win Rate',
+  ]);
+
   await choose(page, level.getByLabel('Hiển thị'), '10');
   await expect(table.locator('tbody tr')).toHaveCount(10);
   const pageText = await level.getByText(/^Page \d+ \/ \d+$/).innerText();
@@ -276,16 +205,16 @@ test('TC-50, TC-51: bảng Detail phân trang, ẩn cột, sắp xếp, heat map
   await expect(level.getByRole('button', { name: 'Next' })).toBeDisabled();
 
   await level.getByRole('button', { name: 'Tuỳ chọn cột' }).click();
-  await level.getByLabel('P-rate').uncheck();
+  await level.getByLabel('Play/User').uncheck();
   await page.keyboard.press('Escape');
-  await expect(table.getByRole('columnheader', { name: 'P-rate' })).toHaveCount(0);
+  await expect(table.getByRole('columnheader', { name: 'Play/User' })).toHaveCount(0);
 
   await table.getByRole('button', { name: /^Level/ }).click();
   await choose(page, level.getByLabel('Hiển thị'), '100');
   const levels = (await table.locator('tbody tr td:first-child').allInnerTexts()).map(Number);
   expect(levels).toEqual([...levels].sort((a, b) => b - a));
 
-  // Heat map chỉ ở 6 cột theo F-12: Users Start Level có, Retain Level không.
+  // Heat map ở 3 cột: Users Start Level, Drop From Start To Win, Win Rate. Retain Level không tô.
   const heads = (await table.locator('thead th').allInnerTexts()).map((h) => h.trim());
   const col = (name: string) => heads.findIndex((h) => h.startsWith(name)) + 1;
   await expect(table.locator(`tbody td:nth-child(${col('Users Start Level')})[class*=heat-]`).first()).toBeVisible();
@@ -307,11 +236,11 @@ test('TC-55: giao diện tối theo hệ điều hành, nhớ lựa chọn', asy
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await bg()).toBe('rgb(11, 11, 11)');
+  expect(await bg()).toBe('rgb(23, 20, 17)');
   await page.getByRole('button', { name: 'Chuyển sang giao diện sáng' }).click();
-  expect(await bg()).toBe('rgb(249, 249, 249)');
+  expect(await bg()).toBe('rgb(246, 242, 234)');
   await page.reload();
-  expect(await bg()).toBe('rgb(249, 249, 249)');
+  expect(await bg()).toBe('rgb(246, 242, 234)');
 });
 
 test('TC-56: menu điều hướng', async ({ page }) => {
@@ -336,25 +265,24 @@ test('TC-58: responsive đa màn hình từ mobile (390px) tới màn rộng (19
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(vp);
-    // Chờ ResizeObserver / layout ổn định sau khi đổi viewport.
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
       .toBeLessThanOrEqual(0);
   }
 
-  // 1920px: vùng nội dung giãn hết phần còn lại cạnh sidebar 220px, không dư khoảng trống bên phải.
+  // 1920px: vùng nội dung giãn hết phần còn lại cạnh sidebar 220px.
   await page.setViewportSize({ width: 1920, height: 1080 });
   const wide = await page.evaluate(() => {
     const nav = document.querySelector('.sidenav')!.getBoundingClientRect();
     const content = document.querySelector('.content')!.getBoundingClientRect();
-    const cards = [...document.querySelectorAll('#acquisition .cols-3 > .card')].map((c) => c.getBoundingClientRect());
+    const cards = [...document.querySelectorAll('#acquisition .cols-2 > .card')].map((c) => c.getBoundingClientRect());
     return { navWidth: nav.width, contentLeft: content.left, contentRight: content.right, cardTops: cards.map((c) => c.top) };
   });
   expect(wide.navWidth).toBe(220);
   expect(wide.contentRight).toBeGreaterThanOrEqual(1900);
   expect(Math.max(...wide.cardTops) - Math.min(...wide.cardTops)).toBeLessThanOrEqual(2);
 
-  // 1024px: sidebar thu gọn còn 56px, vẫn nằm cạnh nội dung.
+  // 1024px: sidebar thu gọn còn 56px.
   await page.setViewportSize({ width: 1024, height: 768 });
   const compact = await page.evaluate(() => {
     const nav = document.querySelector('.sidenav')!.getBoundingClientRect();
@@ -364,7 +292,7 @@ test('TC-58: responsive đa màn hình từ mobile (390px) tới màn rộng (19
   expect(compact.navWidth).toBe(56);
   expect(compact.contentLeft).toBeGreaterThanOrEqual(55);
 
-  // 768px (tablet): menu nằm ngang trên cùng, lưới 4 cột và 3 cột co về 2 cột.
+  // 768px (tablet): menu nằm ngang trên cùng, lưới 4 cột co về 2 cột.
   await page.setViewportSize({ width: 768, height: 1024 });
   const tablet = await page.evaluate(() => {
     const nav = document.querySelector('.sidenav')!.getBoundingClientRect();
@@ -382,24 +310,16 @@ test('TC-58: responsive đa màn hình từ mobile (390px) tới màn rộng (19
   expect(Math.abs(tablet.row1Top - tablet.row1SecondTop)).toBeLessThanOrEqual(2);
   expect(tablet.row2Top).toBeGreaterThan(tablet.row1Top + 10);
 
-  // 390px (mobile): lưới co về 1 cột, bảng cuộn ngang nội bộ, menu ngang vẫn điều hướng được.
+  // 390px (mobile): lưới co về 1 cột, menu ngang vẫn điều hướng được.
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('#acquisition .cols-3 > .card')].map((c) => c.getBoundingClientRect());
-    const lpScroll = document.querySelector('#levelplay .table-scroll')!;
+    const cards = [...document.querySelectorAll('#acquisition .cols-2 > .card')].map((c) => c.getBoundingClientRect());
     return {
       c0Bottom: cards[0]!.bottom,
       c1Top: cards[1]!.top,
-      c1Bottom: cards[1]!.bottom,
-      c2Top: cards[2]!.top,
-      lpOverflow: lpScroll.scrollWidth > lpScroll.clientWidth,
-      lpWidth: lpScroll.getBoundingClientRect().width,
     };
   });
   expect(mobile.c1Top).toBeGreaterThan(mobile.c0Bottom);
-  expect(mobile.c2Top).toBeGreaterThan(mobile.c1Bottom);
-  expect(mobile.lpOverflow).toBe(true);
-  expect(mobile.lpWidth).toBeLessThanOrEqual(390);
 
   await page.getByRole('navigation').getByRole('link', { name: 'Retention' }).click();
   await expect(page).toHaveURL(/#retention$/);

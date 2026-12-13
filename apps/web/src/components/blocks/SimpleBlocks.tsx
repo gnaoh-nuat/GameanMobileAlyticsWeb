@@ -1,4 +1,4 @@
-// Khối 1 (Acquisition), 4 (Engagement), 5 (Retention), 6 (Monetization – Ad) theo 05.
+// Khối 1 (Acquisition), 2 (Engagement), 3 (Retention), 4 (Monetization – Ad) theo 05.
 
 import type {
   AcquisitionResponse,
@@ -14,7 +14,7 @@ import type { MetricId } from '../../content/metrics';
 import { formatDec2, formatDuration, formatInt, formatMMSS, formatPct } from '../../lib/format';
 import { Chart, type ChartSeries, type ColorKey } from '../Chart';
 import { Block, Info, Kpi, Skeleton } from '../ui';
-import { hasSeries, Load, lpNote, rangeParams, valuesFor, type BlockProps } from './common';
+import { Load, rangeParams, valuesFor, type BlockProps } from './common';
 
 // ---------------- 1. Acquisition ----------------
 
@@ -27,7 +27,6 @@ function AcqCard({
   dates,
   series,
   provisionalFrom,
-  legendNote,
 }: {
   title: string;
   metrics: [MetricId, MetricId, MetricId];
@@ -37,7 +36,6 @@ function AcqCard({
   dates: string[];
   series: ChartSeries[];
   provisionalFrom: string;
-  legendNote?: string;
 }) {
   return (
     <div className="card acq-card">
@@ -72,7 +70,6 @@ function AcqCard({
         height={160}
         label={`${title} theo ngày`}
         provisionalFrom={provisionalFrom}
-        legendNote={legendNote}
         endLabels={false}
         showLegend
         reserveLegend
@@ -86,14 +83,14 @@ export function AcquisitionBlock({ range }: BlockProps) {
   const { state, reload } = useApi<AcquisitionResponse>('acquisition', rangeParams(range));
   const dates = eachDay(range.from, range.to);
   return (
-    <Block id="acquisition" title="1. Acquisition" info="Số người chơi hoạt động, người chơi mới và số lượt gỡ game theo ngày">
+    <Block id="acquisition" title="1. Acquisition" info="Số người chơi hoạt động và người chơi mới theo ngày">
       <Load
         state={state}
-        source="bigquery"
+        source="mongodb"
         onRetry={reload}
         skeleton={
-          <div className="row cols-3">
-            {[0, 1, 2].map((i) => (
+          <div className="row cols-2">
+            {[0, 1].map((i) => (
               <div className="card acq-card" key={i}>
                 <div className="acq-head">
                   <div className="acq-title-col">
@@ -116,48 +113,26 @@ export function AcquisitionBlock({ range }: BlockProps) {
       >
         {(d) => {
           const v = (id: string) => valuesFor(d.series, id, dates);
-          const active: ChartSeries[] = [
-            { id: 'active_bq', name: 'Active Users (BigQuery)', values: v('active_bq'), color: 'blue' },
-          ];
-          if (hasSeries(d.series, 'active_lp'))
-            active.push({
-              id: 'active_lp',
-              name: 'Active Users (LevelPlay Unity)',
-              values: v('active_lp'),
-              color: 'purple',
-              dashed: true,
-            });
           return (
-            <div className="row cols-3">
+            <div className="row cols-2">
               <AcqCard
                 title="Active Users"
                 metrics={['M-01', 'M-03', 'M-04']}
                 kpiLabels={['Daily actives', 'Total actives']}
                 kpi={d.kpi.active}
-                source={hasSeries(d.series, 'active_lp') ? 'BigQuery - LevelPlay Unity đối chiếu' : 'Nguồn: BigQuery'}
+                source="Nguồn: MongoDB"
                 dates={dates}
-                series={active}
+                series={[{ id: 'active_users', name: 'Active Users (MongoDB)', values: v('active_users'), color: 'orange' }]}
                 provisionalFrom={d.provisionalFrom}
-                legendNote={lpNote(d)}
               />
               <AcqCard
                 title="New Users"
                 metrics={['M-05', 'M-06', 'M-07']}
                 kpiLabels={['Daily new users', 'Total new users']}
                 kpi={d.kpi.newUsers}
-                source="Nguồn: BigQuery"
+                source="Nguồn: MongoDB"
                 dates={dates}
-                series={[{ id: 'new_users', name: 'New Users (BigQuery)', values: v('new_users'), color: 'green' }]}
-                provisionalFrom={d.provisionalFrom}
-              />
-              <AcqCard
-                title="Uninstall Users"
-                metrics={['M-08', 'M-09', 'M-10']}
-                kpiLabels={['Daily uninstalls', 'Total uninstalls']}
-                kpi={d.kpi.uninstall}
-                source="Nguồn: BigQuery (chỉ Android)"
-                dates={dates}
-                series={[{ id: 'uninstall', name: 'Uninstall Users (BigQuery)', values: v('uninstall'), color: 'red' }]}
+                series={[{ id: 'new_users', name: 'New Users (MongoDB)', values: v('new_users'), color: 'green' }]}
                 provisionalFrom={d.provisionalFrom}
               />
             </div>
@@ -168,7 +143,7 @@ export function AcquisitionBlock({ range }: BlockProps) {
   );
 }
 
-// ---------------- 4. Engagement ----------------
+// ---------------- 2. Engagement ----------------
 
 const kpiSkeleton = (n: number, chartH: number) => (
   <>
@@ -197,8 +172,8 @@ export function EngagementBlock({ range }: BlockProps) {
   const { state, reload } = useApi<EngagementResponse>('engagement', rangeParams(range));
   const dates = eachDay(range.from, range.to);
   return (
-    <Block id="engagement" title="4. Engagement" info="Thời gian chơi và số phiên chơi của mỗi người chơi">
-      <Load state={state} source="bigquery" onRetry={reload} skeleton={kpiSkeleton(3, 240)}>
+    <Block id="engagement" title="2. Engagement" info="Thời gian chơi và số phiên chơi của mỗi người chơi">
+      <Load state={state} source="mongodb" onRetry={reload} skeleton={kpiSkeleton(3, 240)}>
         {(d) => (
           <>
             <div className="row cols-3">
@@ -250,14 +225,14 @@ export function EngagementBlock({ range }: BlockProps) {
   );
 }
 
-// ---------------- 5. Retention ----------------
+// ---------------- 3. Retention ----------------
 
 export function RetentionBlock({ range }: BlockProps) {
   const { state, reload } = useApi<RetentionResponse>('retention', rangeParams(range));
   const dates = eachDay(range.from, range.to);
   return (
-    <Block id="retention" title="5. Retention" info="Tỷ lệ người chơi mới quay lại sau 1, 3 và 7 ngày, theo ngày cài">
-      <Load state={state} source="bigquery" onRetry={reload} skeleton={kpiSkeleton(3, 240)}>
+    <Block id="retention" title="3. Retention" info="Tỷ lệ người chơi mới quay lại sau 1, 3 và 7 ngày, theo ngày cài">
+      <Load state={state} source="mongodb" onRetry={reload} skeleton={kpiSkeleton(3, 240)}>
         {(d) => (
           <>
             <div className="row cols-3">
@@ -292,48 +267,37 @@ export function RetentionBlock({ range }: BlockProps) {
   );
 }
 
-// ---------------- 6. Monetization – Ad ----------------
+// ---------------- 4. Monetization – Ad ----------------
 
 export function AdBlock({ range }: BlockProps) {
   const { state, reload } = useApi<AdResponse>('ad', rangeParams(range));
   const dates = eachDay(range.from, range.to);
   return (
-    <Block id="ad" title="6. Monetization – Ad" info="Số lượt hiển thị quảng cáo và mức độ người chơi xem quảng cáo">
-      <Load state={state} source="bigquery" onRetry={reload} skeleton={kpiSkeleton(4, 280)}>
-        {(d) => {
-          const top: ChartSeries[] = [
-            { ...line(d.series, dates, 'impressions_bq', 'Impressions (BigQuery)', 'blue'), type: 'bar' },
-          ];
-          if (hasSeries(d.series, 'impressions_lp'))
-            top.push({ ...line(d.series, dates, 'impressions_lp', 'Impressions (LevelPlay)', 'orange'), dashed: true });
-          return (
-            <>
-              <div className="row cols-4">
-                <Kpi label="Impressions" metric="M-32" value={formatInt(d.kpi.impressions)} />
-                <Kpi label="Opt-in" metric="M-34" value={formatPct(d.kpi.optIn)} />
-                <Kpi label="Impressions / DAU" metric="M-33" value={formatDec2(d.kpi.impPerDau)} />
-                <Kpi label="Frequency Show" metric="M-35" value={formatDec2(d.kpi.frequency)} />
-              </div>
-              <div className="card" style={{ marginTop: 16 }}>
-                <h3 className="chart-title">Impressions và Impressions / DAU</h3>
-                <Chart
-                  x={{ kind: 'date', dates }}
-                  panels={[
-                    { series: top, fmt: formatInt },
-                    {
-                      series: [line(d.series, dates, 'imp_per_dau', 'Impressions / DAU', 'teal')],
-                      fmt: formatDec2,
-                    },
-                  ]}
-                  height={280}
-                  label="Impressions và Impressions / DAU theo ngày"
-                  provisionalFrom={d.provisionalFrom}
-                  legendNote={lpNote(d)}
-                />
-              </div>
-            </>
-          );
-        }}
+    <Block id="ad" title="4. Monetization – Ad" info="Số lượt hiển thị quảng cáo và mức độ người chơi xem quảng cáo">
+      <Load state={state} source="mongodb" onRetry={reload} skeleton={kpiSkeleton(4, 280)}>
+        {(d) => (
+          <>
+            <div className="row cols-4">
+              <Kpi label="Impressions" metric="M-32" value={formatInt(d.kpi.impressions)} />
+              <Kpi label="Opt-in" metric="M-34" value={formatPct(d.kpi.optIn)} />
+              <Kpi label="Impressions / DAU" metric="M-33" value={formatDec2(d.kpi.impPerDau)} />
+              <Kpi label="Frequency Show" metric="M-35" value={formatDec2(d.kpi.frequency)} />
+            </div>
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3 className="chart-title">Impressions và Impressions / DAU</h3>
+              <Chart
+                x={{ kind: 'date', dates }}
+                panels={[
+                  { series: [{ ...line(d.series, dates, 'impressions', 'Impressions', 'blue'), type: 'bar' }], fmt: formatInt },
+                  { series: [line(d.series, dates, 'imp_per_dau', 'Impressions / DAU', 'teal')], fmt: formatDec2 },
+                ]}
+                height={280}
+                label="Impressions và Impressions / DAU theo ngày"
+                provisionalFrom={d.provisionalFrom}
+              />
+            </div>
+          </>
+        )}
       </Load>
     </Block>
   );

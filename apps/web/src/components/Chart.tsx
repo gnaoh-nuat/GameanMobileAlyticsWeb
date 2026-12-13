@@ -1,5 +1,5 @@
 // Biểu đồ dùng chung (ECharts) theo 05: một hoặc hai biểu đồ xếp chồng chung trục X (Q-35),
-// nét đứt cho LevelPlay đối chiếu, điểm "tạm tính" rỗng ruột (BR-04), ngắt đường ở ngày không có dữ liệu (R-02),
+// điểm "tạm tính" rỗng ruột (BR-04), ngắt đường ở ngày không có dữ liệu (R-02),
 // tooltip có đường dóng dọc và giá trị mọi chuỗi.
 
 import type { Num } from '@trainaway/contract';
@@ -14,16 +14,21 @@ import { EMPTY_TEXT } from './ui';
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, AxisPointerComponent, CanvasRenderer]);
 
-/** Màu theo thực thể (05, Màu dữ liệu). */
+/** Màu theo thực thể — Warm Paper & Terracotta editorial palette (05). */
 export const COLORS = {
-  blue: { light: '#257de0', dark: '#338ced' },
-  orange: { light: '#f47230', dark: '#e76624' },
-  teal: { light: '#00b894', dark: '#00a888' },
-  green: { light: '#008a17', dark: '#0aac23' },
-  red: { light: '#ec4647', dark: '#eb6263' },
-  purple: { light: '#6a4ce2', dark: '#9887ef' },
+  blue: { light: '#366087', dark: '#6d9dc7' },
+  orange: { light: '#c85a32', dark: '#e0754d' },
+  teal: { light: '#4d7c6f', dark: '#6eb09e' },
+  green: { light: '#1e6f5c', dark: '#3ba389' },
+  red: { light: '#b83b32', dark: '#e06c64' },
+  purple: { light: '#7b5a8a', dark: '#b08ec0' },
 } as const;
 export type ColorKey = keyof typeof COLORS;
+
+function hexAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
 
 export interface ChartSeries {
   id: string;
@@ -48,8 +53,6 @@ interface Props {
   height: number;
   label: string;
   provisionalFrom?: string;
-  /** Ghi chú cạnh chú giải, ví dụ "LevelPlay: không tải được". */
-  legendNote?: string;
   /** Hiện nhãn tên ở cuối đường khi có nhiều chuỗi (mặc định: true). */
   endLabels?: boolean;
   /** Luôn hiện hàng chú giải (ngay cả khi chỉ có 1 chuỗi). */
@@ -94,7 +97,6 @@ export function Chart({
   height,
   label,
   provisionalFrom,
-  legendNote,
   endLabels = true,
   showLegend = false,
   reserveLegend = false,
@@ -118,6 +120,7 @@ export function Chart({
     const ink2 = cssVar('--ink-2');
     const grid = cssVar('--grid');
     const axis = cssVar('--axis');
+    const border = cssVar('--border');
     const card = cssVar('--bg-card');
     const n = panels.length;
     const top = 12;
@@ -125,8 +128,6 @@ export function Chart({
     const bottom = 28;
     const avail = height - top - bottom - gap * (n - 1);
     const each = avail / n;
-    // Chỗ cho nhãn cuối đường (endLabel), ước lượng 7px mỗi ký tự ở cỡ chữ 12px.
-    // Trên khung hẹp hoặc khi tắt endLabels, ẩn endLabel để giữ vùng vẽ rộng và cân đối.
     const labelRoom = 16 + 7 * Math.max(0, ...allSeries.filter(({ s }) => s.type !== 'bar').map(({ s }) => s.name.length));
     const showEndLabel = endLabels && multi && (width === 0 || labelRoom <= width * 0.28);
     const leftPad = computeLeftPad(panels, font);
@@ -139,10 +140,13 @@ export function Chart({
       tooltip: {
         trigger: 'axis',
         confine: true,
-        axisPointer: { type: 'line', lineStyle: { color: axis } },
+        axisPointer: { type: 'line', lineStyle: { color: axis, type: 'dashed' } },
         backgroundColor: card,
-        borderColor: axis,
-        textStyle: { color: cssVar('--ink'), fontSize: 12 },
+        borderColor: border || axis,
+        borderWidth: 1,
+        padding: [10, 12],
+        extraCssText: 'border-radius: 8px; box-shadow: 0 8px 24px rgba(31, 27, 22, 0.14);',
+        textStyle: { color: cssVar('--ink'), fontSize: 12, fontFamily: font },
         formatter: (params: { dataIndex: number }[] | { dataIndex: number }) => {
           const i = (Array.isArray(params) ? params[0] : params)?.dataIndex ?? 0;
           const head = `<b>${fullLabel(i)}</b>${isProvisional(i) ? ' · Tạm tính' : ''}`;
@@ -175,7 +179,7 @@ export function Chart({
         gridIndex: k,
         splitNumber: 3,
         axisLabel: { color: ink2, fontSize: 12, formatter: p.axisFmt ?? ((v: number) => p.fmt(v)) },
-        splitLine: { lineStyle: { color: grid, width: 1 } },
+        splitLine: { lineStyle: { color: grid, width: 1, type: 'dashed' } },
       })),
       series: panels.flatMap((p, k) =>
         p.series.map((s) => {
@@ -188,10 +192,11 @@ export function Chart({
               xAxisIndex: k,
               yAxisIndex: k,
               data: s.values,
-              barCategoryGap: '20%',
-              itemStyle: { color, borderRadius: [4, 4, 0, 0] },
+              barCategoryGap: '24%',
+              itemStyle: { color, borderRadius: [5, 5, 0, 0] },
             };
           }
+          const singleLinePanel = p.series.length === 1;
           return {
             id: s.id,
             name: s.name,
@@ -203,8 +208,23 @@ export function Chart({
             data: s.values.map((v, i) =>
               isProvisional(i) ? { value: v, symbol: 'emptyCircle', symbolSize: 8 } : { value: v, symbolSize: 0 },
             ),
-            lineStyle: { color, width: 2, type: s.dashed ? [6, 4] : 'solid' },
+            lineStyle: { color, width: 2.25, type: s.dashed ? [6, 4] : 'solid' },
             itemStyle: { color, borderColor: color, borderWidth: 2 },
+            areaStyle: singleLinePanel
+              ? {
+                  color: {
+                    type: 'linear',
+                    x: 0,
+                    y: 0,
+                    x2: 0,
+                    y2: 1,
+                    colorStops: [
+                      { offset: 0, color: hexAlpha(color, dark ? 0.2 : 0.14) },
+                      { offset: 1, color: hexAlpha(color, 0) },
+                    ],
+                  },
+                }
+              : undefined,
             emphasis: { disabled: true },
             endLabel: showEndLabel ? { show: true, formatter: s.name, color, fontSize: 12 } : undefined,
           };
@@ -238,10 +258,10 @@ export function Chart({
 
   const mode = dark ? 'dark' : 'light';
   const showLegendItems = multi || showLegend;
-  const showLegendRow = showLegendItems || !!legendNote || reserveLegend;
+  const showLegendRow = showLegendItems || reserveLegend;
 
   return (
-    <div>
+    <div className="chart-block">
       {showLegendRow && (
         <div className="chart-legend">
           {showLegendItems &&
@@ -268,7 +288,6 @@ export function Chart({
                 </span>
               );
             })}
-          {legendNote && <span className="legend-note">{legendNote}</span>}
         </div>
       )}
       <div className="chart-wrap">

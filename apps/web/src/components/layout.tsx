@@ -1,7 +1,7 @@
 // Header (F-08: một bộ chọn khoảng ngày chung, "Cập nhật: …", đổi sáng/tối) và menu bên trái (05).
 
 import { addDays, dayCount, MAX_RANGE_DAYS } from '@trainaway/contract';
-import { BarChart3, Clock, DollarSign, Layers, Megaphone, Moon, Repeat, Sun, Users } from 'lucide-react';
+import { BarChart3, Clock, Layers, Moon, Repeat, Sun, TrainFront, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { detectPreset, prefersReducedMotion, presetRange, PRESETS, toggleTheme, useIsDark, type Preset, type Range } from '../hooks';
 import { updatedAtText } from '../lib/format';
@@ -10,8 +10,6 @@ import { Select } from './Select';
 
 export const SECTIONS = [
   { id: 'acquisition', label: 'Acquisition', icon: Users },
-  { id: 'levelplay', label: 'LevelPlay', icon: DollarSign },
-  { id: 'ua-cohort', label: 'UA Cohort', icon: Megaphone },
   { id: 'engagement', label: 'Engagement', icon: Clock },
   { id: 'retention', label: 'Retention', icon: Repeat },
   { id: 'ad', label: 'Ad', icon: BarChart3 },
@@ -82,7 +80,10 @@ export function Header({
   const dark = useIsDark();
   return (
     <header className="header">
-      <h1>TrainAway Analytics</h1>
+      <h1>
+        <TrainFront size={20} className="brand-icon" aria-hidden />
+        TrainAway Analytics
+      </h1>
       {range && today && <DateRangePicker range={range} today={today} onChange={onRange} />}
       <span className="spacer" />
       <div className="header-meta">
@@ -136,6 +137,7 @@ export function SideNav({ ready }: { ready: boolean }) {
         >
           <Icon size={18} aria-hidden />
           <span className="nav-label">{label}</span>
+          <span className="nav-dot" aria-hidden />
         </a>
       ))}
     </nav>
