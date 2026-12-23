@@ -64,17 +64,19 @@ export function generateFakeDocs({ today, days = 60, seed = 20261108 }: Generate
         d: string,
         sec: number,
         event_name: string,
-        extra: Partial<MongoEventDoc['parameters']> = {},
+        ga_session_id: string,
+        extra: NonNullable<MongoEventDoc['event_params']> = {},
       ) => {
         if (d === special.missingDay || d >= today) return;
+        const created_at = isoAtVN(d, sec);
         docs.push({
           event_name,
-          created_at: isoAtVN(d, sec),
-          parameters: {
-            audience_id: user,
-            version,
-            ...extra,
-          },
+          event_date: new Date(Date.parse(created_at)).toISOString().slice(0, 10).replace(/-/g, ''),
+          created_at,
+          user_pseudo_id: user,
+          ga_session_id,
+          app_version: version,
+          event_params: extra,
         });
       };
 
@@ -91,47 +93,43 @@ export function generateFakeDocs({ today, days = 60, seed = 20261108 }: Generate
           if (sec > 85_000) break;
           const session_id = `s_${user}_${t}_${s}`;
           if (t === 0 && s === 0) {
-            push(d, sec, EVENTS.audienceInfor, { action_name: ACTIONS.firstOpen, session_id });
+            push(d, sec, EVENTS.firstOpen, session_id);
           }
-          push(d, sec, EVENTS.audienceTrack, { action_name: ACTIONS.start, duration: 0, session_id });
+          push(d, sec, EVENTS.audienceTrack, session_id, { action_name: ACTIONS.start, duration: 0 });
 
           const attempts = neverPlays ? 0 : 1 + Math.floor(rnd() * 4);
           for (let a = 0; a < attempts; a++) {
             sec += 20 + rnd() * 40;
             const level_id = String(level - 1); // 0-indexed giống dữ liệu thật v1.8.0/v1.9.0
-            push(d, sec, EVENTS.levelTrack, {
+            push(d, sec, EVENTS.levelTrack, session_id, {
               action_name: a === 0 ? ACTIONS.start : rnd() < 0.35 ? ACTIONS.retry : ACTIONS.start,
               action_type: 'null',
               level_id,
-              session_id,
             });
             const winP = skill * (0.97 - 0.005 * level) * (HARD_LEVELS.has(level) ? 0.5 : 1);
             const win = rnd() < winP;
             sec += 40 + rnd() * 80;
-            push(d, sec, EVENTS.levelTrack, {
+            push(d, sec, EVENTS.levelTrack, session_id, {
               action_name: ACTIONS.end,
               action_type: win ? ACTIONS.win : 'lose',
               level_id,
-              session_id,
             });
 
             if (d !== special.noAds) {
               if (level >= 3 && rnd() < 0.35) {
                 sec += 5;
-                push(d, sec, EVENTS.adImpression, {
+                push(d, sec, EVENTS.adImpression, session_id, {
                   action_name: 'impression',
                   ad_format: 'interstitial',
                   value: round4(0.006 + rnd() * 0.008),
-                  session_id,
                 });
               }
               if (!win && rnd() < 0.25) {
                 sec += 5;
-                push(d, sec, EVENTS.adImpression, {
+                push(d, sec, EVENTS.adImpression, session_id, {
                   action_name: 'impression',
                   ad_format: rnd() < 0.1 ? 'rewarded' : 'rewarded_video',
                   value: round4(0.01 + rnd() * 0.012),
-                  session_id,
                 });
               }
             }
@@ -139,10 +137,9 @@ export function generateFakeDocs({ today, days = 60, seed = 20261108 }: Generate
           }
 
           sec += 30 + rnd() * 60;
-          push(d, sec, EVENTS.audienceTrack, {
+          push(d, sec, EVENTS.audienceTrack, session_id, {
             action_name: ACTIONS.end,
             duration: Math.round(60 + rnd() * 300),
-            session_id,
           });
         }
       }

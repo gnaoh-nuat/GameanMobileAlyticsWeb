@@ -8,9 +8,12 @@
     "start": "node dist/server.js",
     "build": "tsc --noEmit && node scripts/build.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync:bq": "tsx scripts/sync-bigquery.ts",
+    "migrate:mongo": "tsx scripts/migrate-legacy-mongo.ts"
   },
   "dependencies": {
+    "@google-cloud/bigquery": "^9.7.2",
     "@trainaway/contract": "*",
     "fastify": "^5.12.8",
     "mongodb": "^7.10.0",

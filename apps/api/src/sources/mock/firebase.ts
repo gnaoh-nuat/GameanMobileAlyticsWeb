@@ -44,7 +44,7 @@ export function createMockSource(
     days.add(e.day);
     activeDays.set(e.user, days);
 
-    if (e.name === EVENTS.audienceInfor && e.actionName === ACTIONS.firstOpen) {
+    if (e.name === EVENTS.firstOpen) {
       const prev = firstOpenDayByUser.get(e.user);
       if (!prev || e.day < prev.day) {
         firstOpenDayByUser.set(e.user, { day: e.day, version: e.version });
@@ -77,11 +77,7 @@ export function createMockSource(
         let impressions = 0;
         for (const e of list) {
           if (e.user) active.add(e.user);
-          if (
-            e.name === EVENTS.audienceInfor &&
-            e.actionName === ACTIONS.firstOpen &&
-            firstOpenDayByUser.get(e.user)?.day === date
-          ) {
+          if (e.name === EVENTS.firstOpen && firstOpenDayByUser.get(e.user)?.day === date) {
             fresh.add(e.user);
           }
           if (e.user && e.sessionId) sessions.add(`${e.user}|${e.sessionId}`);
