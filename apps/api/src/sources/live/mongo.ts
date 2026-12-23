@@ -52,7 +52,7 @@ function utc7Range(from: string, to: string): { startUtc: Date; endUtc: Date } {
 function utc7Match(from: string, to: string): Document {
   const { startUtc, endUtc } = utc7Range(from, to);
   return {
-    mongo_date: {
+    event_date: {
       $gte: addDays(from, -1).replace(/-/g, ''),
       $lte: addDays(to, 1).replace(/-/g, ''),
     },
@@ -122,15 +122,15 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
     async metadata(): Promise<SourceMetadata> {
       return run(async (col) => {
         const [latestPartition, rawVersions] = await Promise.all([
-          col.find({}, { projection: { mongo_date: 1 } }).sort({ mongo_date: -1 }).limit(1).toArray(),
-          col.distinct('parameters.version'),
+          col.find({}, { projection: { event_date: 1 } }).sort({ event_date: -1 }).limit(1).toArray(),
+          col.distinct('app_version'),
         ]);
 
         let latestCreatedAt: Date | null = null;
-        const latestMd = latestPartition[0]?.mongo_date;
-        if (typeof latestMd === 'string' && latestMd) {
+        const latestEd = latestPartition[0]?.event_date;
+        if (typeof latestEd === 'string' && latestEd) {
           const latestDoc = await col
-            .find({ mongo_date: latestMd }, { projection: { created_at: 1 } })
+            .find({ event_date: latestEd }, { projection: { created_at: 1 } })
             .sort({ created_at: -1 })
             .limit(1)
             .toArray();
@@ -166,10 +166,10 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
                 $project: {
                   day: { $dateToString: { format: '%Y-%m-%d', date: '$created_at', timezone: TZ } },
                   event_name: 1,
-                  aid: '$parameters.audience_id',
-                  sid: '$parameters.session_id',
-                  action: '$parameters.action_name',
-                  duration: '$parameters.duration',
+                  uid: '$user_pseudo_id',
+                  sid: '$ga_session_id',
+                  action: '$event_params.action_name',
+                  duration: '$event_params.duration',
                 },
               },
               {
@@ -177,7 +177,7 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
                   _id: '$day',
                   activeUsers: {
                     $addToSet: {
-                      $cond: [{ $and: [isString('$aid'), { $ne: ['$aid', ''] }] }, '$aid', '$$REMOVE'],
+                      $cond: [{ $and: [isString('$uid'), { $ne: ['$uid', ''] }] }, '$uid', '$$REMOVE'],
                     },
                   },
                   sessions: {
@@ -185,13 +185,13 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
                       $cond: [
                         {
                           $and: [
-                            isString('$aid'),
-                            { $ne: ['$aid', ''] },
+                            isString('$uid'),
+                            { $ne: ['$uid', ''] },
                             isString('$sid'),
                             { $ne: ['$sid', ''] },
                           ],
                         },
-                        { $concat: ['$aid', '|', '$sid'] },
+                        { $concat: ['$uid', '|', '$sid'] },
                         '$$REMOVE',
                       ],
                     },
@@ -234,15 +234,14 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
             .aggregate<{ date: string; newUsers: number }>([
               {
                 $match: {
-                  event_name: EVENTS.audienceInfor,
-                  'parameters.action_name': ACTIONS.firstOpen,
-                  'parameters.audience_id': { $type: 'string', $ne: '' },
+                  event_name: EVENTS.firstOpen,
+                  user_pseudo_id: { $type: 'string', $ne: '' },
                   created_at: { $lt: endUtc },
                 },
               },
               {
                 $group: {
-                  _id: '$parameters.audience_id',
+                  _id: '$user_pseudo_id',
                   firstAt: { $min: '$created_at' },
                 },
               },
@@ -294,8 +293,8 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
                   active: {
                     $addToSet: {
                       $cond: [
-                        { $and: [isString('$parameters.audience_id'), { $ne: ['$parameters.audience_id', ''] }] },
-                        '$parameters.audience_id',
+                        { $and: [isString('$user_pseudo_id'), { $ne: ['$user_pseudo_id', ''] }] },
+                        '$user_pseudo_id',
                         '$$REMOVE',
                       ],
                     },
@@ -306,14 +305,14 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
             ])
             .toArray(),
           col
-            .aggregate<{ _id: { aid: string; fmt: string | null } }>([
+            .aggregate<{ _id: { uid: string; fmt: string | null } }>([
               { $match: { ...match, event_name: EVENTS.adImpression } },
               {
                 $match: {
-                  'parameters.audience_id': { $type: 'string', $ne: '' },
+                  user_pseudo_id: { $type: 'string', $ne: '' },
                 },
               },
-              { $group: { _id: { aid: '$parameters.audience_id', fmt: '$parameters.ad_format' } } },
+              { $group: { _id: { uid: '$user_pseudo_id', fmt: '$event_params.ad_format' } } },
             ])
             .toArray(),
         ]);
@@ -322,8 +321,8 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
         const adUsers = new Set<string>();
         const rewardedUsers = new Set<string>();
         for (const p of adPairs) {
-          adUsers.add(p._id.aid);
-          if (normalizeAdFormat(p._id.fmt) === 'rewarded') rewardedUsers.add(p._id.aid);
+          adUsers.add(p._id.uid);
+          if (normalizeAdFormat(p._id.fmt) === 'rewarded') rewardedUsers.add(p._id.uid);
         }
         return {
           activeUsers,
@@ -340,18 +339,17 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
         const scanEndUtc = new Date(`${addDays(r.to, 8)}T00:00:00+07:00`);
 
         const cohortDocs = await col
-          .aggregate<{ aid: string; cohortDate: string }>([
+          .aggregate<{ uid: string; cohortDate: string }>([
             {
               $match: {
-                event_name: EVENTS.audienceInfor,
-                'parameters.action_name': ACTIONS.firstOpen,
-                'parameters.audience_id': { $type: 'string', $ne: '' },
+                event_name: EVENTS.firstOpen,
+                user_pseudo_id: { $type: 'string', $ne: '' },
                 created_at: { $lt: endUtc },
               },
             },
             {
               $group: {
-                _id: '$parameters.audience_id',
+                _id: '$user_pseudo_id',
                 firstAt: { $min: '$created_at' },
               },
             },
@@ -359,7 +357,7 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
             {
               $project: {
                 _id: 0,
-                aid: '$_id',
+                uid: '$_id',
                 cohortDate: { $dateToString: { format: '%Y-%m-%d', date: '$firstAt', timezone: TZ } },
               },
             },
@@ -369,19 +367,19 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
         if (cohortDocs.length === 0) return [];
 
         const userDays = new Map<string, Set<string>>();
-        const cohortIds = cohortDocs.map((d) => d.aid);
+        const cohortIds = cohortDocs.map((d) => d.uid);
         for (const ids of chunk(cohortIds, CHUNK_SIZE)) {
           const activeRows = await col
             .aggregate<{ _id: string; days: string[] }>([
               {
                 $match: {
-                  'parameters.audience_id': { $in: ids },
+                  user_pseudo_id: { $in: ids },
                   created_at: { $gte: startUtc, $lt: scanEndUtc },
                 },
               },
               {
                 $group: {
-                  _id: '$parameters.audience_id',
+                  _id: '$user_pseudo_id',
                   days: { $addToSet: { $dateToString: { format: '%Y-%m-%d', date: '$created_at', timezone: TZ } } },
                 },
               },
@@ -393,14 +391,14 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
         }
 
         const byCohort = new Map<string, { cohortSize: number; returned: number[] }>();
-        for (const { aid, cohortDate } of cohortDocs) {
+        for (const { uid, cohortDate } of cohortDocs) {
           let row = byCohort.get(cohortDate);
           if (!row) {
             row = { cohortSize: 0, returned: Array<number>(8).fill(0) };
             byCohort.set(cohortDate, row);
           }
           row.cohortSize++;
-          const daySet = userDays.get(aid);
+          const daySet = userDays.get(uid);
           if (daySet) {
             for (let n = 0; n <= 7; n++) {
               if (daySet.has(addDays(cohortDate, n))) row.returned[n]!++;
@@ -418,7 +416,7 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
       return run(async (col) => {
         const { startUtc, endUtc } = utc7Range(r.from, r.to);
         const rangeMatch = utc7Match(r.from, r.to);
-        const versionMatch: Document = appVersion ? { 'parameters.version': appVersion } : {};
+        const versionMatch: Document = appVersion ? { app_version: appVersion } : {};
 
         const [anyDoc, cohortDocs] = await Promise.all([
           col.findOne(rangeMatch, { projection: { _id: 1 } }),
@@ -426,18 +424,17 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
             .aggregate<{ _id: string }>([
               {
                 $match: {
-                  event_name: EVENTS.audienceInfor,
-                  'parameters.action_name': ACTIONS.firstOpen,
-                  'parameters.audience_id': { $type: 'string', $ne: '' },
+                  event_name: EVENTS.firstOpen,
+                  user_pseudo_id: { $type: 'string', $ne: '' },
                   created_at: { $lt: endUtc },
                 },
               },
               { $sort: { created_at: 1, _id: 1 } },
               {
                 $group: {
-                  _id: '$parameters.audience_id',
+                  _id: '$user_pseudo_id',
                   firstAt: { $first: '$created_at' },
-                  version: { $first: '$parameters.version' },
+                  version: { $first: '$app_version' },
                 },
               },
               {
@@ -465,25 +462,25 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
         for (const ids of chunk(cohortIds, CHUNK_SIZE)) {
           const rows = await col
             .aggregate<{
-              _id: { levelId: unknown; aid: string; action: string; type: unknown };
+              _id: { levelId: unknown; uid: string; action: string; type: unknown };
               count: number;
             }>([
               {
                 $match: {
                   event_name: EVENTS.levelTrack,
-                  'parameters.audience_id': { $in: ids },
+                  user_pseudo_id: { $in: ids },
                   created_at: { $gte: startUtc, $lt: endUtc },
                   ...versionMatch,
-                  'parameters.action_name': { $in: [ACTIONS.start, ACTIONS.retry, ACTIONS.end] },
+                  'event_params.action_name': { $in: [ACTIONS.start, ACTIONS.retry, ACTIONS.end] },
                 },
               },
               {
                 $group: {
                   _id: {
-                    levelId: '$parameters.level_id',
-                    aid: '$parameters.audience_id',
-                    action: '$parameters.action_name',
-                    type: '$parameters.action_type',
+                    levelId: '$event_params.level_id',
+                    uid: '$user_pseudo_id',
+                    action: '$event_params.action_name',
+                    type: '$event_params.action_type',
                   },
                   count: { $sum: 1 },
                 },
@@ -500,10 +497,10 @@ export function createMongoSource(config: AppConfig): AnalyticsSource {
               acc.set(level, entry);
             }
             if (row._id.action === ACTIONS.start || row._id.action === ACTIONS.retry) {
-              entry.startUsers.add(row._id.aid);
+              entry.startUsers.add(row._id.uid);
               entry.startCount += row.count;
             } else if (row._id.action === ACTIONS.end && row._id.type === ACTIONS.win) {
-              entry.winUsers.add(row._id.aid);
+              entry.winUsers.add(row._id.uid);
               entry.winCount += row.count;
             }
           }

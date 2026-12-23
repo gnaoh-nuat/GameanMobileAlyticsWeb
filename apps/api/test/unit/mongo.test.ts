@@ -290,14 +290,22 @@ function hasIsString(node: unknown): boolean {
 function doc(
   eventName: string,
   isoUtc7: string,
-  params: Record<string, unknown>,
+  fields: {
+    user: string;
+    session?: string | null;
+    version: string;
+    params?: Record<string, unknown>;
+  },
 ): Doc {
   const createdAt = new Date(isoUtc7);
   return {
     event_name: eventName,
     created_at: createdAt,
-    mongo_date: createdAt.toISOString().slice(0, 10).replace(/-/g, ''),
-    parameters: params,
+    event_date: createdAt.toISOString().slice(0, 10).replace(/-/g, ''),
+    user_pseudo_id: fields.user,
+    ga_session_id: fields.session ?? null,
+    app_version: fields.version,
+    event_params: fields.params ?? {},
   };
 }
 
@@ -306,100 +314,85 @@ describe('createMongoSource query correctness & global first_open dedup', () => 
     recordedPipelines.length = 0;
     mockDocs = [
       // u2 mở game lần đầu TRƯỚC khoảng chọn (2026-10-19), rồi có first_open lặp lại vào 2026-10-22
-      doc('audience_infor', '2026-10-19T10:00:00+07:00', {
-        action_name: 'first_open',
-        audience_id: 'u2',
-        session_id: 's0',
+      doc('first_open', '2026-10-19T10:00:00+07:00', {
+        user: 'u2',
+        session: 's0',
         version: '1.8.0',
       }),
-      doc('audience_infor', '2026-10-22T12:00:00+07:00', {
-        action_name: 'first_open',
-        audience_id: 'u2',
-        session_id: 's2',
+      doc('first_open', '2026-10-22T12:00:00+07:00', {
+        user: 'u2',
+        session: 's2',
         version: '1.8.0',
       }),
       // u1 mở game lần đầu ngày 2026-10-21 và lặp lại first_open vào 2026-10-23
-      doc('audience_infor', '2026-10-21T09:00:00+07:00', {
-        action_name: 'first_open',
-        audience_id: 'u1',
-        session_id: 's1',
+      doc('first_open', '2026-10-21T09:00:00+07:00', {
+        user: 'u1',
+        session: 's1',
         version: '1.8.0',
       }),
-      doc('audience_infor', '2026-10-23T09:00:00+07:00', {
-        action_name: 'first_open',
-        audience_id: 'u1',
-        session_id: 's3',
+      doc('first_open', '2026-10-23T09:00:00+07:00', {
+        user: 'u1',
+        session: 's3',
         version: '1.8.0',
       }),
       // u1 quay lại ngày 2026-10-22 (D1) và 2026-10-24 (D3)
       doc('audience_track', '2026-10-22T10:00:00+07:00', {
-        action_name: 'end',
-        audience_id: 'u1',
-        session_id: 's1b',
-        duration: 120,
+        user: 'u1',
+        session: 's1b',
         version: '1.8.0',
+        params: { action_name: 'end', duration: 120 },
       }),
       // duration NaN/Infinity/-5 phải bị loại khỏi engagementSec
       doc('audience_track', '2026-10-22T11:00:00+07:00', {
-        action_name: 'end',
-        audience_id: 'u1',
-        session_id: 's1b',
-        duration: Number.NaN,
+        user: 'u1',
+        session: 's1b',
         version: '1.8.0',
+        params: { action_name: 'end', duration: Number.NaN },
       }),
       doc('audience_track', '2026-10-22T11:05:00+07:00', {
-        action_name: 'end',
-        audience_id: 'u1',
-        session_id: 's1b',
-        duration: Number.POSITIVE_INFINITY,
+        user: 'u1',
+        session: 's1b',
         version: '1.8.0',
+        params: { action_name: 'end', duration: Number.POSITIVE_INFINITY },
       }),
       doc('audience_track', '2026-10-24T10:00:00+07:00', {
-        action_name: 'end',
-        audience_id: 'u1',
-        session_id: 's4',
-        duration: -5,
+        user: 'u1',
+        session: 's4',
         version: '1.8.0',
+        params: { action_name: 'end', duration: -5 },
       }),
       // Level events cho u1 ("0" -> 1, "Lv_0001" -> 1, "1" -> 2)
       doc('level_track', '2026-10-21T09:05:00+07:00', {
-        action_name: 'start',
-        action_type: 'null',
-        level_id: '0',
-        audience_id: 'u1',
-        session_id: 's1',
+        user: 'u1',
+        session: 's1',
         version: '1.8.0',
+        params: { action_name: 'start', action_type: 'null', level_id: '0' },
       }),
       doc('level_track', '2026-10-21T09:06:00+07:00', {
-        action_name: 'end',
-        action_type: 'win',
-        level_id: 'Lv_0001',
-        audience_id: 'u1',
-        session_id: 's1',
+        user: 'u1',
+        session: 's1',
         version: '1.8.0',
+        params: { action_name: 'end', action_type: 'win', level_id: 'Lv_0001' },
       }),
       doc('level_track', '2026-10-21T09:07:00+07:00', {
-        action_name: 'start',
-        action_type: 'null',
-        level_id: '1',
-        audience_id: 'u1',
-        session_id: 's1',
+        user: 'u1',
+        session: 's1',
         version: '1.8.0',
+        params: { action_name: 'start', action_type: 'null', level_id: '1' },
       }),
       // Quảng cáo cho u1
       doc('ad_impression', '2026-10-23T09:10:00+07:00', {
-        action_name: 'impression',
-        ad_format: 'rewarded_video',
-        audience_id: 'u1',
-        session_id: 's3',
+        user: 'u1',
+        session: 's3',
         version: '1.8.0',
+        params: { action_name: 'impression', ad_format: 'rewarded_video' },
       }),
       // Bản ghi muộn nhất để kiểm tra metadata() UTC+7 (2026-10-27 23:59:55+07:00)
       doc('audience_track', '2026-10-27T23:59:55+07:00', {
-        action_name: 'start',
-        audience_id: 'u2',
-        session_id: 's5',
+        user: 'u2',
+        session: 's5',
         version: '1.9.0',
+        params: { action_name: 'start' },
       }),
     ];
 

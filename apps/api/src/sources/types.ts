@@ -17,7 +17,7 @@ export interface DailyRow {
   activeUsers: number; // M-01
   newUsers: number; // M-05
   engagementSec: number; // tổng duration (giây) từ audience_track(end) (M-28, M-29)
-  sessions: number; // số cặp distinct (audience_id, session_id) (M-30)
+  sessions: number; // số cặp distinct (user_pseudo_id, ga_session_id) (M-30)
   impressions: number; // M-32
 }
 

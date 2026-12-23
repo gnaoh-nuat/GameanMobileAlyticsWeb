@@ -1,4 +1,4 @@
-// Dữ liệu thô của chế độ mock, theo đúng cấu trúc `train_away.event` trên MongoDB.
+// Dữ liệu thô của chế độ mock, theo đúng cấu trúc `train_away.event` chuẩn Firebase trên MongoDB.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -7,11 +7,12 @@ import { dateVNFromDate } from '../../rules';
 
 export interface MongoEventDoc {
   event_name: string;
+  event_date?: string;
   created_at: string;
-  parameters: {
-    audience_id: string;
-    session_id?: string | null;
-    version: string;
+  user_pseudo_id: string;
+  ga_session_id?: string | null;
+  app_version: string;
+  event_params?: {
     action_name?: string | null;
     action_type?: string | null;
     duration?: number | null;
@@ -42,18 +43,19 @@ export interface MockDataset {
 
 export function toRawEvent(doc: MongoEventDoc): RawEvent {
   const tsMs = Date.parse(doc.created_at);
+  const params = doc.event_params ?? {};
   return {
     tsMs,
     day: dateVNFromDate(new Date(tsMs)),
     name: doc.event_name,
-    user: doc.parameters.audience_id,
-    version: doc.parameters.version,
-    sessionId: doc.parameters.session_id ?? null,
-    actionName: doc.parameters.action_name ?? null,
-    actionType: doc.parameters.action_type ?? null,
-    durationSec: typeof doc.parameters.duration === 'number' ? doc.parameters.duration : null,
-    adFormat: doc.parameters.ad_format ?? null,
-    levelId: doc.parameters.level_id ?? null,
+    user: doc.user_pseudo_id,
+    version: doc.app_version,
+    sessionId: doc.ga_session_id ?? null,
+    actionName: params.action_name ?? null,
+    actionType: params.action_type ?? null,
+    durationSec: typeof params.duration === 'number' ? params.duration : null,
+    adFormat: params.ad_format ?? null,
+    levelId: params.level_id ?? null,
   };
 }
 

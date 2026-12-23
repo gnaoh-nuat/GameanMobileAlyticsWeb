@@ -1,0 +1,62 @@
+name: Sync Firebase BigQuery to MongoDB
+
+on:
+  schedule:
+    # Chạy hằng ngày lúc 09:00 UTC+7 (02:00 UTC)
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Đồng bộ 1 ngày cụ thể (YYYYMMDD, để trống sẽ sync 2 ngày gần nhất)'
+        required: false
+        default: ''
+      from:
+        description: 'Backfill từ ngày (YYYYMMDD)'
+        required: false
+        default: ''
+      to:
+        description: 'Backfill đến ngày (YYYYMMDD)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Chạy thử không ghi vào MongoDB'
+        type: boolean
+        default: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync BigQuery daily tables into MongoDB
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB: ${{ vars.MONGODB_DB || 'train_away' }}
+          MONGODB_COLLECTION: ${{ vars.MONGODB_COLLECTION || 'event' }}
+          BQ_PROJECT_ID: ${{ vars.BQ_PROJECT_ID || 'train-away-dev' }}
+          BQ_DATASET: ${{ vars.BQ_DATASET || 'analytics_567613942' }}
+          BQ_APP_ID: ${{ vars.BQ_APP_ID || 'com.CDIT.Train_Away' }}
+          GCP_SA_KEY_JSON: ${{ secrets.GCP_SA_KEY_JSON }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.date }}" ]; then
+            ARGS="$ARGS --date ${{ inputs.date }}"
+          elif [ -n "${{ inputs.from }}" ] && [ -n "${{ inputs.to }}" ]; then
+            ARGS="$ARGS --from ${{ inputs.from }} --to ${{ inputs.to }}"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          npm run sync:bq -w @trainaway/api -- $ARGS
