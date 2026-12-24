@@ -2,8 +2,10 @@ name: Sync Firebase BigQuery to MongoDB
 
 on:
   schedule:
-    # Chạy hằng ngày lúc 09:00 UTC+7 (02:00 UTC)
-    - cron: '0 2 * * *'
+    # Chạy 2 lần/ngày ở phút lẻ để tránh nghẽn :00 của GitHub Actions và đón bảng daily BigQuery:
+    # 10:23 UTC+7 (03:23 UTC) và 13:23 UTC+7 (06:23 UTC)
+    - cron: '23 3 * * *'
+    - cron: '23 6 * * *'
   workflow_dispatch:
     inputs:
       date:
